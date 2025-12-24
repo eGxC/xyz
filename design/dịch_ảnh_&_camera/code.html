@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dịch Ảnh &amp; Camera - EasyTranslate AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        /* Custom styles for camera overlay specific needs */
+        .glass-panel {
+            background: rgba(16, 25, 34, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .shutter-ring {
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display overflow-hidden">
+<!-- Main Container -->
+<div class="relative h-screen w-full flex flex-col bg-black overflow-hidden group/design-root">
+<!-- Camera Viewfinder Background -->
+<!-- Using a placeholder image to simulate the camera feed -->
+<div class="absolute inset-0 z-0">
+<img class="h-full w-full object-cover opacity-90" data-alt="Japanese street scene with neon signs at night seen through a camera viewfinder" src="https://lh3.googleusercontent.com/aida-public/AB6AXuClfcmCfQ-zQ4GO6_OUwsYQrD7NAoQiMOw96W_1Qx_8AIqqLhSA30W--FRg1oK_vKOrv84vFL-_zZZDoCPBa-xtQ-hp5oOPY3o86_pRmqsasSyX4YVdEJlBdBu0bGs-dqdrglq9EPpuT2pUJja0DDyfDcNVfgJWwgsDi4bS_D93xevi1lSo9Ee4PGqpNr9RBec7UC9G5vSoQvfPvT0t57x_FWoilk2BlUDdaCFgBICcDuV40x966odQaLpV_aiWB83D_aA_6r9V7uU"/>
+<!-- Overlay gradient for better text visibility -->
+<div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60 pointer-events-none"></div>
+</div>
+<!-- Top Safe Area & Controls -->
+<div class="relative z-20 flex flex-col pt-12 pb-4 px-4 gap-4">
+<!-- Top Bar Actions -->
+<div class="flex items-center justify-between">
+<!-- Close Button -->
+<button class="flex items-center justify-center size-10 rounded-full glass-panel text-white hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-2xl">close</span>
+</button>
+<!-- Language Selector Pill -->
+<button class="flex items-center gap-2 h-10 px-4 rounded-full glass-panel text-white hover:bg-white/20 transition-colors border border-white/10">
+<span class="text-sm font-semibold tracking-wide">EN</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+<span class="text-sm font-semibold tracking-wide">VI</span>
+<span class="material-symbols-outlined text-lg ml-1">expand_more</span>
+</button>
+<!-- Flash Toggle -->
+<button class="flex items-center justify-center size-10 rounded-full glass-panel text-white hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 0;">flash_off</span>
+</button>
+</div>
+<!-- Hint / Status -->
+<div class="flex justify-center mt-2 opacity-0 animate-[fadeIn_0.5s_ease-out_1s_forwards]">
+<div class="px-3 py-1 rounded-lg bg-black/40 backdrop-blur-sm text-xs text-white/90 font-medium">
+                    Align text to translate
+                </div>
+</div>
+</div>
+<!-- Center Viewfinder Reticle (AR Overlay) -->
+<div class="flex-1 relative z-10 flex items-center justify-center pointer-events-none">
+<!-- Focus Frame -->
+<div class="relative w-72 h-48 rounded-xl border border-white/20">
+<!-- Corner markers -->
+<div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-primary rounded-tl-lg"></div>
+<div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-primary rounded-tr-lg"></div>
+<div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-primary rounded-bl-lg"></div>
+<div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-primary rounded-br-lg"></div>
+<!-- Simulated AR Translated Text Overlay Example -->
+<div class="absolute top-1/2 left-1/4 transform -translate-y-1/2 bg-primary/90 text-white text-sm font-medium px-2 py-1 rounded shadow-lg backdrop-blur-sm">
+                    Nhà Hàng
+                </div>
+</div>
+</div>
+<!-- Bottom Controls Area -->
+<div class="relative z-20 w-full flex flex-col items-center pb-8 pt-4 gap-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
+<!-- Segmented Mode Control -->
+<div class="flex p-1 rounded-full glass-panel backdrop-blur-xl border border-white/5">
+<label class="cursor-pointer relative">
+<input class="peer sr-only" name="mode" type="radio" value="instant"/>
+<div class="px-5 py-2 rounded-full text-sm font-medium text-white/60 peer-checked:text-white peer-checked:bg-primary transition-all duration-300">
+                        Instant
+                    </div>
+</label>
+<label class="cursor-pointer relative">
+<input checked="" class="peer sr-only" name="mode" type="radio" value="scan"/>
+<div class="px-5 py-2 rounded-full text-sm font-medium text-white/60 peer-checked:text-white peer-checked:bg-primary transition-all duration-300">
+                        Scan
+                    </div>
+</label>
+</div>
+<!-- Main Camera Actions -->
+<div class="flex items-center justify-between w-full px-8 md:px-12 max-w-lg">
+<!-- Gallery Picker -->
+<button class="group flex flex-col items-center gap-1 justify-center w-14">
+<div class="size-12 rounded-lg bg-white/10 overflow-hidden border-2 border-transparent group-hover:border-primary transition-colors relative">
+<img class="h-full w-full object-cover opacity-80 group-hover:opacity-100" data-alt="Thumbnail of the last taken photo showing a document" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHjBK1kNGfXmr_emtYLG8e5CYaYmPzv67v9nPScsmZvYC8qpVAi0c_KHcnBRdgBpsurdHUz35LY4AYXQ5RmhJUYBhhCJFozpk0-n8g77PQIpKXrDmcMEUCxUc3ViBlACLZl861N9JooKmLji-ZBDpH8TEn9hAUXRYKmThf5sGl8x-ezniS7vJJHx101pz-lBQW1sjTKSQO0yUwvv0YhQTFPGRrElqw9NkZV9eMPCPQvXnObOefeh804m8WIkMq-CkWx6OYtYG_NaM"/>
+</div>
+</button>
+<!-- Shutter Button -->
+<button class="relative group flex items-center justify-center">
+<div class="size-20 rounded-full border-4 border-white/30 group-hover:border-white/50 transition-colors"></div>
+<div class="absolute size-16 bg-white rounded-full transition-transform transform group-active:scale-90 shadow-[0_0_20px_rgba(255,255,255,0.3)]"></div>
+<!-- Icon inside shutter for context (optional, but good for 'Scan') -->
+<span class="absolute material-symbols-outlined text-primary text-3xl font-bold">search</span>
+</button>
+<!-- Recent / History / Import -->
+<button class="group flex flex-col items-center gap-1 justify-center w-14">
+<div class="size-12 rounded-full glass-panel flex items-center justify-center text-white group-hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-2xl">history</span>
+</div>
+</button>
+</div>
+<!-- Bottom Sheet Handle (Collapsed State) -->
+<div class="w-full flex justify-center pt-2 cursor-pointer opacity-70 hover:opacity-100 transition-opacity" onclick="alert('Open results sheet')">
+<div class="w-12 h-1.5 bg-white/30 rounded-full"></div>
+</div>
+</div>
+</div>
+</body></html>

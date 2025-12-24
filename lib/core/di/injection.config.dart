@@ -1,0 +1,186 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// **************************************************************************
+// InjectableConfigGenerator
+// **************************************************************************
+
+// ignore_for_file: type=lint
+// coverage:ignore-file
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:firebase_auth/firebase_auth.dart' as _i59;
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart' as _i806;
+import 'package:get_it/get_it.dart' as _i174;
+import 'package:google_sign_in/google_sign_in.dart' as _i116;
+import 'package:injectable/injectable.dart' as _i526;
+import 'package:shared_preferences/shared_preferences.dart' as _i460;
+import 'package:translator/translator.dart' as _i164;
+import 'package:uuid/uuid.dart' as _i706;
+
+import '../../features/auth/data/datasources/auth_remote_datasource.dart'
+    as _i161;
+import '../../features/auth/di/auth_injection.dart' as _i736;
+import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
+import '../../features/auth/domain/usecases/get_current_user.dart' as _i111;
+import '../../features/auth/domain/usecases/sign_in_anonymously.dart' as _i208;
+import '../../features/auth/domain/usecases/sign_in_with_apple.dart' as _i263;
+import '../../features/auth/domain/usecases/sign_in_with_facebook.dart'
+    as _i861;
+import '../../features/auth/domain/usecases/sign_in_with_google.dart' as _i692;
+import '../../features/auth/domain/usecases/sign_out.dart' as _i568;
+import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/phrasebook/data/datasources/phrasebook_local_datasource.dart'
+    as _i640;
+import '../../features/phrasebook/di/phrasebook_injection.dart' as _i687;
+import '../../features/phrasebook/domain/repositories/phrasebook_repository.dart'
+    as _i966;
+import '../../features/phrasebook/domain/usecases/add_phrase.dart' as _i962;
+import '../../features/phrasebook/domain/usecases/delete_phrase.dart' as _i367;
+import '../../features/phrasebook/domain/usecases/get_phrases.dart' as _i693;
+import '../../features/phrasebook/domain/usecases/toggle_favorite_phrase.dart'
+    as _i844;
+import '../../features/phrasebook/presentation/bloc/phrasebook_bloc.dart'
+    as _i373;
+import '../../features/text_translation/data/datasources/translation_local_datasource.dart'
+    as _i576;
+import '../../features/text_translation/data/datasources/translation_remote_datasource.dart'
+    as _i3;
+import '../../features/text_translation/data/repositories/translation_repository_impl.dart'
+    as _i202;
+import '../../features/text_translation/domain/repositories/translation_repository.dart'
+    as _i905;
+import '../../features/text_translation/domain/usecases/translate_text.dart'
+    as _i199;
+import '../../features/text_translation/presentation/bloc/translation_bloc.dart'
+    as _i438;
+import '../services/device_id_service.dart' as _i148;
+import '../services/tts_service.dart' as _i27;
+
+extension GetItInjectableX on _i174.GetIt {
+  // initializes the registration of main-scope dependencies inside of GetIt
+  Future<_i174.GetIt> init({
+    String? environment,
+    _i526.EnvironmentFilter? environmentFilter,
+  }) async {
+    final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final sharedPreferencesModule = _$SharedPreferencesModule();
+    final translationModule = _$TranslationModule();
+    final authModule = _$AuthModule();
+    final phrasebookModule = _$PhrasebookModule();
+    await gh.singletonAsync<_i460.SharedPreferences>(
+      () => sharedPreferencesModule.prefs,
+      preResolve: true,
+    );
+    gh.singleton<_i164.GoogleTranslator>(() => translationModule.translator);
+    gh.singleton<_i706.Uuid>(() => translationModule.uuid);
+    gh.lazySingleton<_i27.TtsService>(() => _i27.TtsService());
+    gh.lazySingleton<_i59.FirebaseAuth>(() => authModule.firebaseAuth);
+    gh.lazySingleton<_i116.GoogleSignIn>(() => authModule.googleSignIn);
+    gh.lazySingleton<_i806.FacebookAuth>(() => authModule.facebookAuth);
+    gh.lazySingleton<_i640.PhrasebookLocalDataSource>(
+      () => phrasebookModule.phrasebookLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+      ),
+    );
+    gh.lazySingleton<_i161.AuthRemoteDataSource>(
+      () => authModule.authRemoteDataSource(
+        gh<_i59.FirebaseAuth>(),
+        gh<_i116.GoogleSignIn>(),
+        gh<_i806.FacebookAuth>(),
+      ),
+    );
+    gh.factory<_i576.TranslationLocalDataSource>(
+      () => _i576.TranslationLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
+    );
+    gh.factory<_i3.TranslationRemoteDataSource>(
+      () => _i3.TranslationRemoteDataSourceImpl(
+        gh<_i164.GoogleTranslator>(),
+        gh<_i706.Uuid>(),
+      ),
+    );
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => authModule.authRepository(
+        gh<_i161.AuthRemoteDataSource>(),
+        gh<_i148.DeviceIdService>(),
+      ),
+    );
+    gh.lazySingleton<_i111.GetCurrentUser>(
+      () => authModule.getCurrentUser(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i692.SignInWithGoogle>(
+      () => authModule.signInWithGoogle(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i861.SignInWithFacebook>(
+      () => authModule.signInWithFacebook(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i263.SignInWithApple>(
+      () => authModule.signInWithApple(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i208.SignInAnonymously>(
+      () => authModule.signInAnonymously(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i568.SignOut>(
+      () => authModule.signOut(gh<_i787.AuthRepository>()),
+    );
+    gh.lazySingleton<_i797.AuthBloc>(
+      () => authModule.authBloc(
+        gh<_i111.GetCurrentUser>(),
+        gh<_i692.SignInWithGoogle>(),
+        gh<_i861.SignInWithFacebook>(),
+        gh<_i263.SignInWithApple>(),
+        gh<_i208.SignInAnonymously>(),
+        gh<_i568.SignOut>(),
+        gh<_i787.AuthRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i966.PhrasebookRepository>(
+      () => phrasebookModule.phrasebookRepository(
+        gh<_i640.PhrasebookLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i905.TranslationRepository>(
+      () => _i202.TranslationRepositoryImpl(
+        gh<_i3.TranslationRemoteDataSource>(),
+        gh<_i576.TranslationLocalDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i693.GetPhrases>(
+      () => phrasebookModule.getPhrases(gh<_i966.PhrasebookRepository>()),
+    );
+    gh.lazySingleton<_i962.AddPhrase>(
+      () => phrasebookModule.addPhrase(gh<_i966.PhrasebookRepository>()),
+    );
+    gh.lazySingleton<_i367.DeletePhrase>(
+      () => phrasebookModule.deletePhrase(gh<_i966.PhrasebookRepository>()),
+    );
+    gh.lazySingleton<_i844.ToggleFavoritePhrase>(
+      () => phrasebookModule.toggleFavoritePhrase(
+        gh<_i966.PhrasebookRepository>(),
+      ),
+    );
+    gh.factory<_i199.TranslateText>(
+      () => _i199.TranslateText(gh<_i905.TranslationRepository>()),
+    );
+    gh.lazySingleton<_i373.PhrasebookBloc>(
+      () => phrasebookModule.phrasebookBloc(
+        gh<_i693.GetPhrases>(),
+        gh<_i962.AddPhrase>(),
+        gh<_i367.DeletePhrase>(),
+        gh<_i844.ToggleFavoritePhrase>(),
+      ),
+    );
+    gh.factory<_i438.TranslationBloc>(
+      () => _i438.TranslationBloc(gh<_i199.TranslateText>()),
+    );
+    return this;
+  }
+}
+
+class _$SharedPreferencesModule extends _i576.SharedPreferencesModule {}
+
+class _$TranslationModule extends _i3.TranslationModule {}
+
+class _$AuthModule extends _i736.AuthModule {}
+
+class _$PhrasebookModule extends _i687.PhrasebookModule {}

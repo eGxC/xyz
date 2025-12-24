@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/onboarding/presentation/pages/onboarding_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/social_login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/text_translation/presentation/pages/text_translation_page.dart';
+import '../../features/voice_translation/presentation/pages/voice_translation_page.dart';
+import '../../features/camera_translation/presentation/pages/camera_translation_page.dart';
+import '../../features/ar_subtitle/presentation/pages/ar_subtitle_page.dart';
+import '../../features/history/presentation/pages/history_page.dart';
+import '../../features/phrasebook/presentation/pages/phrasebook_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/premium/presentation/pages/premium_page.dart';
+import '../constants/app_constants.dart';
+
+class AppRouter {
+  static final GoRouter router = GoRouter(
+    initialLocation: AppConstants.routeOnboarding,
+    debugLogDiagnostics: true,
+    routes: [
+      GoRoute(
+        path: AppConstants.routeOnboarding,
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeLogin,
+        name: 'login',
+        builder: (context, state) => const SocialLoginPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeRegister,
+        name: 'register',
+        builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeHome,
+        name: 'home',
+        builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeTextTranslation,
+        name: 'text-translation',
+        builder: (context, state) => const TextTranslationPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeVoiceTranslation,
+        name: 'voice-translation',
+        builder: (context, state) => const VoiceTranslationPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeCameraTranslation,
+        name: 'camera-translation',
+        builder: (context, state) => const CameraTranslationPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeARSubtitle,
+        name: 'ar-subtitle',
+        builder: (context, state) => const ARSubtitlePage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeHistory,
+        name: 'history',
+        builder: (context, state) => const HistoryPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routePhrasebook,
+        name: 'phrasebook',
+        builder: (context, state) => const PhrasebookPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeSettings,
+        name: 'settings',
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routePremium,
+        name: 'premium',
+        builder: (context, state) => const PremiumPage(),
+      ),
+    ],
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(
+        child: Text('Page not found: ${state.uri}'),
+      ),
+    ),
+  );
+}
