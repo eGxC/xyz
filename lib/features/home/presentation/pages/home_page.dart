@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../widgets/language_picker_modal.dart';
 
 /// Pixel-perfect implementation of Home screen
 /// Design: màn_hình_chính_easytranslate_ai
@@ -15,11 +17,76 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final TextEditingController _textController = TextEditingController();
+  String _sourceLanguage = 'English';
+  String _targetLanguage = 'Vietnamese';
 
   @override
   void dispose() {
     _textController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    try {
+      final data = await Clipboard.getData('text/plain');
+      if (data != null && data.text != null && data.text!.isNotEmpty) {
+        setState(() {
+          _textController.text = data.text!;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pasted from clipboard'),
+              duration: Duration(milliseconds: 800),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to paste: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  void _swapLanguages() {
+    setState(() {
+      final temp = _sourceLanguage;
+      _sourceLanguage = _targetLanguage;
+      _targetLanguage = temp;
+    });
+  }
+
+  void _showLanguagePicker(bool isSourceLanguage) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+        ),
+      ),
+      builder: (context) => LanguagePickerModal(
+        selectedLanguage: isSourceLanguage ? _sourceLanguage : _targetLanguage,
+        isSourceLanguage: isSourceLanguage,
+        onLanguageSelected: (language) {
+          setState(() {
+            if (isSourceLanguage) {
+              _sourceLanguage = language;
+            } else {
+              _targetLanguage = language;
+            }
+          });
+        },
+      ),
+    );
   }
 
   @override
@@ -106,19 +173,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Translation Card (Input Area)
-  /// HTML: shadow-lg rounded-2xl bg-surface-light dark:bg-surface-dark
+  /// HTML: shadow-lg rounded-2xl bg-surface-light dark:bg-[#1e293b]
   Widget _buildTranslationCard() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark, // dark:bg-surface-dark
+        color: const Color(0xFF1E293B), // dark:bg-[#1e293b] - exact from HTML
         borderRadius: BorderRadius.circular(16), // rounded-2xl
         border: Border.all(
-          color: AppColors.borderSlate700, // border-slate-800
+          color: const Color(0xFF334155), // border-slate-800
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -142,10 +209,10 @@ class _HomePageState extends State<HomePage> {
     return Container(
       padding: const EdgeInsets.all(8), // p-2
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard, // dark:bg-[#16202c]
+        color: const Color(0xFF16202C), // dark:bg-[#16202c] - exact from HTML
         border: const Border(
           bottom: BorderSide(
-            color: AppColors.borderSlate700, // border-slate-700/50
+            color: Color(0xFF334155), // border-slate-800 dark mode
             width: 1,
           ),
         ),
@@ -156,12 +223,10 @@ class _HomePageState extends State<HomePage> {
       ),
       child: Row(
         children: [
-          // English Button
+          // Source Language Button
           Expanded(
             child: InkWell(
-              onTap: () {
-                // TODO: Show language picker
-              },
+              onTap: () => _showLanguagePicker(true),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10), // py-2.5
@@ -169,10 +234,10 @@ class _HomePageState extends State<HomePage> {
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(8), // rounded-lg
                 ),
-                child: const Text(
-                  'English',
+                child: Text(
+                  _sourceLanguage,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AppColors.primary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600, // font-semibold
@@ -185,9 +250,7 @@ class _HomePageState extends State<HomePage> {
           // Swap Button
           // HTML: w-10 h-10 rounded-full
           IconButton(
-            onPressed: () {
-              // TODO: Swap languages
-            },
+            onPressed: _swapLanguages,
             style: IconButton.styleFrom(
               padding: EdgeInsets.zero,
             ),
@@ -198,12 +261,10 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
 
-          // Vietnamese Button
+          // Target Language Button
           Expanded(
             child: InkWell(
-              onTap: () {
-                // TODO: Show language picker
-              },
+              onTap: () => _showLanguagePicker(false),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10), // py-2.5
@@ -211,10 +272,10 @@ class _HomePageState extends State<HomePage> {
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(8), // rounded-lg
                 ),
-                child: const Text(
-                  'Vietnamese',
+                child: Text(
+                  _targetLanguage,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600, // font-semibold
@@ -262,9 +323,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               // Paste Button
               IconButton(
-                onPressed: () {
-                  // TODO: Paste from clipboard
-                },
+                onPressed: _pasteFromClipboard,
                 style: IconButton.styleFrom(
                   padding: const EdgeInsets.all(8), // p-2
                 ),
@@ -387,10 +446,10 @@ class _HomePageState extends State<HomePage> {
   Widget _buildBottomNavigation() {
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.surfaceCard, // dark:bg-[#16202c]
+        color: Color(0xFF16202C), // dark:bg-[#16202c] - exact from HTML
         border: Border(
           top: BorderSide(
-            color: AppColors.borderSlate700, // border-slate-800
+            color: Color(0xFF334155), // border-slate-800
             width: 1,
           ),
         ),
@@ -455,7 +514,7 @@ class _HomePageState extends State<HomePage> {
             Icon(
               icon,
               size: 24,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              color: isSelected ? AppColors.primary : const Color(0xFF64748B), // slate-500
               fill: filled && isSelected ? 1.0 : 0.0,
             ),
             const SizedBox(height: 4), // gap-1
@@ -464,7 +523,7 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(
                 fontSize: 10, // text-[10px]
                 fontWeight: FontWeight.w500, // font-medium
-                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                color: isSelected ? AppColors.primary : const Color(0xFF64748B), // slate-500
               ),
             ),
           ],

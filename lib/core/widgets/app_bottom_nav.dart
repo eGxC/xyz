@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_design_tokens.dart';
@@ -23,8 +24,8 @@ class AppBottomNav extends StatelessWidget {
       height: AppDesignTokens.bottomNavHeight,
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF101922).withOpacity(0.95) // bg-[#101922]/95
-            : Colors.white.withOpacity(0.95), // bg-white/95
+            ? const Color(0xFF101922).withValues(alpha: 0.95) // bg-[#101922]/95
+            : Colors.white.withValues(alpha: 0.95), // bg-white/95
         border: Border(
           top: BorderSide(
             color: isDark
@@ -132,6 +133,3 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 }
-
-// Add missing import for ImageFilter
-import 'dart:ui';

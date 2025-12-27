@@ -82,6 +82,7 @@ class AppConstants {
   static const String routeOnboarding = '/onboarding';
   static const String routeLogin = '/login';
   static const String routeRegister = '/register';
+  static const String routeForgotPassword = '/forgot-password';
   static const String routeHome = '/home';
   static const String routeTextTranslation = '/text-translation';
   static const String routeVoiceTranslation = '/voice-translation';
@@ -93,6 +94,8 @@ class AppConstants {
   static const String routePremium = '/premium';
   static const String routeLanguageSettings = '/language-settings';
   static const String routeOfflineLanguages = '/offline-languages';
+  static const String routeKeyboardConfig = '/keyboard-config';
+  static const String routeDocumentTranslation = '/document-translation';
 
   // Error Messages
   static const String errorGeneric = 'Something went wrong. Please try again.';

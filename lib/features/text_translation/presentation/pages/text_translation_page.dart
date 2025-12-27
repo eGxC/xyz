@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -24,18 +25,56 @@ class TextTranslationPage extends StatefulWidget {
 class _TextTranslationPageState extends State<TextTranslationPage> {
   final TextEditingController _inputController = TextEditingController();
   late TranslationBloc _bloc;
+  late FlutterTts _flutterTts;
+  bool _isSpeaking = false;
 
   @override
   void initState() {
     super.initState();
     _bloc = getIt<TranslationBloc>();
+    _initTts();
     // Set initial text for demo
     _inputController.text = 'Xin chào, hôm nay bạn thế nào?';
+  }
+
+  void _initTts() {
+    _flutterTts = FlutterTts();
+    _flutterTts.setStartHandler(() {
+      setState(() => _isSpeaking = true);
+    });
+    _flutterTts.setCompletionHandler(() {
+      setState(() => _isSpeaking = false);
+    });
+    _flutterTts.setErrorHandler((msg) {
+      setState(() => _isSpeaking = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $msg')),
+      );
+    });
+  }
+
+  Future<void> _speak(String text, String languageCode) async {
+    if (_isSpeaking) {
+      await _flutterTts.stop();
+      return;
+    }
+
+    try {
+      await _flutterTts.setLanguage(languageCode);
+      await _flutterTts.speak(text);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to speak: $e')),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
     _inputController.dispose();
+    _flutterTts.stop();
     _bloc.close(); // CRITICAL: Dispose BLoC to prevent memory leak
     super.dispose();
   }
@@ -76,6 +115,11 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
         backgroundColor: AppColors.success,
       ),
     );
+  }
+
+  String _getLanguageCode(String languageName) {
+    final language = LanguageData.getLanguageByName(languageName);
+    return language.code;
   }
 
   void _showLanguagePicker({required bool isSource}) {
@@ -609,7 +653,8 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
                   icon: Icons.volume_up,
                   label: 'Nghe',
                   onPressed: () {
-                    // TODO: Implement TTS
+                    final languageCode = _getLanguageCode(state.targetLanguage);
+                    _speak(state.translation.translatedText, languageCode);
                   },
                 ),
                 _buildActionButton(

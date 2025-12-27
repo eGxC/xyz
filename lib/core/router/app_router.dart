@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
-import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/social_login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/forgot_password/presentation/pages/forgot_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/text_translation/presentation/pages/text_translation_page.dart';
 import '../../features/voice_translation/presentation/pages/voice_translation_page.dart';
@@ -13,6 +13,9 @@ import '../../features/history/presentation/pages/history_page.dart';
 import '../../features/phrasebook/presentation/pages/phrasebook_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/premium/presentation/pages/premium_page.dart';
+import '../../features/keyboard_config/presentation/pages/keyboard_config_page.dart';
+import '../../features/document_translation/presentation/pages/document_translation_page.dart';
+import '../../features/language_management/presentation/pages/language_management_page.dart';
 import '../constants/app_constants.dart';
 
 class AppRouter {
@@ -79,6 +82,26 @@ class AppRouter {
         path: AppConstants.routePremium,
         name: 'premium',
         builder: (context, state) => const PremiumPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeForgotPassword,
+        name: 'forgot-password',
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeKeyboardConfig,
+        name: 'keyboard-config',
+        builder: (context, state) => const KeyboardConfigPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeDocumentTranslation,
+        name: 'document-translation',
+        builder: (context, state) => const DocumentTranslationPage(),
+      ),
+      GoRoute(
+        path: AppConstants.routeOfflineLanguages,
+        name: 'offline-languages',
+        builder: (context, state) => const LanguageManagementPage(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

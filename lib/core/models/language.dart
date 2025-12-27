@@ -109,4 +109,24 @@ class LanguageData {
       );
     }
   }
+
+  static Language getLanguageByName(String name) {
+    try {
+      final langData = supportedLanguages.firstWhere(
+        (lang) => lang['name'] == name,
+        orElse: () => supportedLanguages[1], // Default to English
+      );
+      return Language(
+        code: langData['code']!,
+        name: langData['name']!,
+        nativeName: langData['native']!,
+      );
+    } catch (e) {
+      return Language(
+        code: 'en',
+        name: 'English',
+        nativeName: 'English',
+      );
+    }
+  }
 }
