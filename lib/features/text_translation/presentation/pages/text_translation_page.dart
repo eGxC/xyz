@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/models/language.dart';
+import '../../../../core/services/tts_helper.dart';
+import '../../../../core/utils/language_utils.dart';
 import '../bloc/translation_bloc.dart';
 import '../bloc/translation_event.dart';
 import '../bloc/translation_state.dart';
 import '../widgets/language_picker_modal.dart';
+import 'translation_fullscreen_view.dart';
 
 /// Pixel-perfect implementation of Text Translation screen
 /// Design: dịch_văn_bản_1
@@ -25,8 +28,7 @@ class TextTranslationPage extends StatefulWidget {
 class _TextTranslationPageState extends State<TextTranslationPage> {
   final TextEditingController _inputController = TextEditingController();
   late TranslationBloc _bloc;
-  late FlutterTts _flutterTts;
-  bool _isSpeaking = false;
+  late TtsHelper _ttsHelper;
 
   @override
   void initState() {
@@ -38,30 +40,26 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
   }
 
   void _initTts() {
-    _flutterTts = FlutterTts();
-    _flutterTts.setStartHandler(() {
-      setState(() => _isSpeaking = true);
-    });
-    _flutterTts.setCompletionHandler(() {
-      setState(() => _isSpeaking = false);
-    });
-    _flutterTts.setErrorHandler((msg) {
-      setState(() => _isSpeaking = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $msg')),
-      );
-    });
+    _ttsHelper = TtsHelper();
+    _ttsHelper.onStartSpeaking = () {
+      // UI updates handled by TtsHelper internally if needed
+    };
+    _ttsHelper.onStopSpeaking = () {
+      // UI updates handled by TtsHelper internally if needed
+    };
+    _ttsHelper.onError = (errorMsg) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $errorMsg')),
+        );
+      }
+    };
+    _ttsHelper.initialize();
   }
 
   Future<void> _speak(String text, String languageCode) async {
-    if (_isSpeaking) {
-      await _flutterTts.stop();
-      return;
-    }
-
     try {
-      await _flutterTts.setLanguage(languageCode);
-      await _flutterTts.speak(text);
+      await _ttsHelper.speak(text, languageCode);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -74,7 +72,7 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
   @override
   void dispose() {
     _inputController.dispose();
-    _flutterTts.stop();
+    _ttsHelper.dispose();
     _bloc.close(); // CRITICAL: Dispose BLoC to prevent memory leak
     super.dispose();
   }
@@ -117,9 +115,33 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
     );
   }
 
-  String _getLanguageCode(String languageName) {
-    final language = LanguageData.getLanguageByName(languageName);
-    return language.code;
+  Future<void> _shareTranslation(String sourceText, String translatedText) async {
+    try {
+      final sourceLanguage = LanguageData.getLanguageByCode(_bloc.state.sourceLanguage);
+      final targetLanguage = LanguageData.getLanguageByCode(_bloc.state.targetLanguage);
+
+      final shareText = '''$sourceText
+
+➡️ $translatedText
+
+${sourceLanguage.name} → ${targetLanguage.name}
+
+Dịch bởi EasyTranslate AI''';
+
+      await Share.share(
+        shareText,
+        subject: 'Bản dịch từ EasyTranslate AI',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Lỗi khi chia sẻ: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
   }
 
   void _showLanguagePicker({required bool isSource}) {
@@ -139,6 +161,180 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
             _bloc.add(TargetLanguageChanged(language.code));
           }
         },
+      ),
+    );
+  }
+
+  /// Build connectivity status badge
+  Widget _buildConnectivityStatusBadge(TranslationState state) {
+    final isOnline = state.connectivity == ConnectivityStatus.online;
+    final isOffline = state.connectivity == ConnectivityStatus.offline;
+    final mode = state.translationMode;
+
+    if (isOnline) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF4ADE80).withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: const Color(0xFF4ADE80).withValues(alpha: 0.3),
+            width: 0.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: Color(0xFF4ADE80),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'Cloud API',
+              style: TextStyle(
+                fontSize: 10,
+                color: Color(0xFF4ADE80),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (isOffline && mode == TranslationMode.offline) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFB800).withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: const Color(0xFFFFB800).withValues(alpha: 0.3),
+            width: 0.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFB800),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'Offline Model',
+              style: TextStyle(
+                fontSize: 10,
+                color: Color(0xFFFFB800),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  /// Show dialog to download offline translation model
+  void _showDownloadModelDialog(TranslationState state) {
+    final targetLanguage = LanguageData.getLanguageByCode(state.targetLanguage);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        title: const Text(
+          'Download Offline Model',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Bạn đang offline. Để dịch văn bản, vui lòng tải xuống mô hình dịch cho ${targetLanguage.name}.',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Kích thước mô hình: ~50MB',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Thời gian tải: 2-5 phút (WiFi)',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Ngôn ngữ: ${targetLanguage.name}',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Hủy',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              _bloc.add(DownloadLanguageModelRequested(state.targetLanguage));
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Đang tải mô hình... Vui lòng không tắt ứng dụng.'),
+                  backgroundColor: AppColors.primary,
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Tải xuống'),
+          ),
+        ],
       ),
     );
   }
@@ -439,13 +635,17 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
               height: 1.5, // leading-relaxed
               color: AppColors.textPrimary,
             ),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Nhập văn bản tại đây...',
-              hintStyle: TextStyle(
+              hintStyle: const TextStyle(
                 fontSize: 22,
                 color: AppColors.textHint, // dark:placeholder:text-gray-600
               ),
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: true,
+              fillColor: Colors.transparent,
               contentPadding: EdgeInsets.zero,
             ),
             onChanged: (value) => setState(() {}),
@@ -508,6 +708,41 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
   /// HTML: size-14 rounded-full bg-primary shadow-lg shadow-primary/30
   Widget _buildTranslateButton(TranslationState state) {
     final isLoading = state is TranslationLoading;
+    final isOffline = state.connectivity == ConnectivityStatus.offline;
+    final hasOfflineModel = state.hasOfflineModel;
+
+    // If offline and no model available, show download button instead
+    if (isOffline && !hasOfflineModel && !isLoading) {
+      return Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: AppColors.error,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.error.withValues(alpha: 0.3),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _showDownloadModelDialog(state),
+            borderRadius: BorderRadius.circular(28),
+            child: const Center(
+              child: Icon(
+                Icons.cloud_download,
+                size: 26,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       width: 56, // size-14
@@ -577,16 +812,24 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Label
-              // HTML: text-[11px] font-bold text-primary uppercase tracking-widest
-              const Text(
-                'BẢN DỊCH',
-                style: TextStyle(
-                  fontSize: 11, // text-[11px]
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5, // tracking-widest
-                  color: AppColors.primary,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Label
+                  // HTML: text-[11px] font-bold text-primary uppercase tracking-widest
+                  const Text(
+                    'BẢN DỊCH',
+                    style: TextStyle(
+                      fontSize: 11, // text-[11px]
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5, // tracking-widest
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  // Connectivity status indicator
+                  _buildConnectivityStatusBadge(state),
+                ],
               ),
 
               // Status Indicator
@@ -653,7 +896,7 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
                   icon: Icons.volume_up,
                   label: 'Nghe',
                   onPressed: () {
-                    final languageCode = _getLanguageCode(state.targetLanguage);
+                    final languageCode = LanguageUtils.getLanguageCode(state.targetLanguage);
                     _speak(state.translation.translatedText, languageCode);
                   },
                 ),
@@ -665,15 +908,25 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
                 _buildActionButton(
                   icon: Icons.share,
                   label: 'Chia sẻ',
-                  onPressed: () {
-                    // TODO: Implement share
-                  },
+                  onPressed: () => _shareTranslation(
+                    state.translation.sourceText,
+                    state.translation.translatedText,
+                  ),
                 ),
                 _buildActionButton(
                   icon: Icons.fullscreen,
                   label: 'Phóng to',
                   onPressed: () {
-                    // TODO: Implement fullscreen
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => TranslationFullscreenView(
+                          sourceText: state.translation.sourceText,
+                          translatedText: state.translation.translatedText,
+                          sourceLanguage: _bloc.state.sourceLanguage,
+                          targetLanguage: _bloc.state.targetLanguage,
+                        ),
+                      ),
+                    );
                   },
                 ),
               ],
