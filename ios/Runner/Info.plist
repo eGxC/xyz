@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to translate text from photos and real-time camera feed.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is required to select images for translation.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access is required for voice translation features.</string>
 </dict>
 </plist>

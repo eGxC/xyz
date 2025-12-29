@@ -47,108 +47,107 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               // User/Login Section at top
               _buildUserSection(state),
-
-          _buildSection(
-            title: 'TỔNG QUAN',
-            children: [
-              _buildSettingsTile(
-                icon: Icons.language,
-                title: 'Ngôn ngữ ứng dụng',
-                subtitle: 'Tiếng Việt',
-                onTap: () {},
+              _buildSection(
+                title: 'TỔNG QUAN',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.language,
+                    title: 'Ngôn ngữ ứng dụng',
+                    subtitle: 'Tiếng Việt',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.palette,
+                    title: 'Giao diện',
+                    subtitle: 'Tối',
+                    onTap: () {},
+                  ),
+                ],
               ),
-              _buildSettingsTile(
-                icon: Icons.palette,
-                title: 'Giao diện',
-                subtitle: 'Tối',
-                onTap: () {},
+              _buildSection(
+                title: 'DỊCH VỤ',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.translate,
+                    title: 'Dịch vụ dịch',
+                    subtitle: 'Google Translate',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.download,
+                    title: 'Ngôn ngữ đã tải',
+                    subtitle: 'Không có',
+                    onTap: () {},
+                  ),
+                ],
               ),
-            ],
-          ),
-          _buildSection(
-            title: 'DỊCH VỤ',
-            children: [
-              _buildSettingsTile(
-                icon: Icons.translate,
-                title: 'Dịch vụ dịch',
-                subtitle: 'Google Translate',
-                onTap: () {},
+              _buildSection(
+                title: 'BẢO MẬT',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.history,
+                    title: 'Tự động xóa lịch sử',
+                    subtitle: 'Tắt',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.cloud_off,
+                    title: 'Chế độ ngoại tuyến',
+                    subtitle: 'Tắt',
+                    onTap: () {},
+                  ),
+                ],
               ),
-              _buildSettingsTile(
-                icon: Icons.download,
-                title: 'Ngôn ngữ đã tải',
-                subtitle: 'Không có',
-                onTap: () {},
+              _buildSection(
+                title: 'HỖ TRỢ',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.feedback,
+                    title: 'Gửi phản hồi',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.rate_review,
+                    title: 'Đánh giá ứng dụng',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.privacy_tip,
+                    title: 'Chính sách bảo mật',
+                    onTap: () {},
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.description,
+                    title: 'Điều khoản sử dụng',
+                    onTap: () {},
+                  ),
+                ],
               ),
-            ],
-          ),
-          _buildSection(
-            title: 'BẢO MẬT',
-            children: [
-              _buildSettingsTile(
-                icon: Icons.history,
-                title: 'Tự động xóa lịch sử',
-                subtitle: 'Tắt',
-                onTap: () {},
+              _buildSection(
+                title: 'THÔNG TIN',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.info,
+                    title: 'Phiên bản',
+                    subtitle: _appVersion.isNotEmpty ? _appVersion : 'Đang tải...',
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.code,
+                    title: 'Mã nguồn mở',
+                    subtitle: 'VIBEStudio',
+                  ),
+                ],
               ),
-              _buildSettingsTile(
-                icon: Icons.cloud_off,
-                title: 'Chế độ ngoại tuyến',
-                subtitle: 'Tắt',
-                onTap: () {},
+              const SizedBox(height: 20),
+              Center(
+                child: Text(
+                  'Made with ❤️ by VIBEStudio',
+                  style: TextStyle(
+                    color: AppColors.textSecondary.withOpacity(0.6),
+                    fontSize: 12,
+                  ),
+                ),
               ),
-            ],
-          ),
-          _buildSection(
-            title: 'HỖ TRỢ',
-            children: [
-              _buildSettingsTile(
-                icon: Icons.feedback,
-                title: 'Gửi phản hồi',
-                onTap: () {},
-              ),
-              _buildSettingsTile(
-                icon: Icons.rate_review,
-                title: 'Đánh giá ứng dụng',
-                onTap: () {},
-              ),
-              _buildSettingsTile(
-                icon: Icons.privacy_tip,
-                title: 'Chính sách bảo mật',
-                onTap: () {},
-              ),
-              _buildSettingsTile(
-                icon: Icons.description,
-                title: 'Điều khoản sử dụng',
-                onTap: () {},
-              ),
-            ],
-          ),
-          _buildSection(
-            title: 'THÔNG TIN',
-            children: [
-              _buildSettingsTile(
-                icon: Icons.info,
-                title: 'Phiên bản',
-                subtitle: _appVersion.isNotEmpty ? _appVersion : 'Đang tải...',
-              ),
-              _buildSettingsTile(
-                icon: Icons.code,
-                title: 'Mã nguồn mở',
-                subtitle: 'VIBEStudio',
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Center(
-            child: Text(
-              'Made with ❤️ by VIBEStudio',
-              style: TextStyle(
-                color: AppColors.textSecondary.withOpacity(0.6),
-                fontSize: 12,
-              ),
-            ),
-          ),
               const SizedBox(height: 40),
             ],
           );

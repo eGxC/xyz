@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:easy_translate/core/constants/app_colors.dart';
+import 'package:easy_translate/core/constants/app_constants.dart';
+import 'package:easy_translate/features/onboarding/data/models/onboarding_item.dart';
+import 'package:easy_translate/features/onboarding/data/onboarding_data.dart';
 
 /// Pixel-perfect implementation of Onboarding screen
 /// Design: onboarding_easytranslate_ai
@@ -16,32 +19,14 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  late final List<OnboardingItem> _items;
 
-  final List<OnboardingItem> _items = [
-    OnboardingItem(
-      title: 'Dịch Văn Bản\n& Giọng Nói',
-      description:
-          'Chuyển đổi ngôn ngữ ngay lập tức chỉ với một cú chạm hoặc giọng nói của bạn.',
-      imagePath: 'design/onboarding_easytranslate_ai/image.png',
-    ),
-    OnboardingItem(
-      title: 'AR Camera\nTranslator',
-      description:
-          'Quét và dịch văn bản trong thời gian thực với camera AR.',
-      imagePath: 'design/onboarding_easytranslate_ai/image.png',
-    ),
-    OnboardingItem(
-      title: 'Hỗ trợ 300+\nNgôn ngữ',
-      description:
-          'Kết nối với thế giới. Dịch thuật đa ngôn ngữ dễ dàng.',
-      imagePath: 'design/onboarding_easytranslate_ai/image.png',
-    ),
-    OnboardingItem(
-      title: 'Conversation Mode',
-      description: 'Dịch trò chuyện theo thời gian thực giữa hai người.',
-      imagePath: 'design/onboarding_easytranslate_ai/image.png',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    // Load onboarding slides from data layer (follows Clean Architecture)
+    _items = OnboardingData.getSlides();
+  }
 
   @override
   void dispose() {
@@ -55,8 +40,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
     });
   }
 
+  /// Mark onboarding as completed and navigate to home
+  /// Saves completion state to SharedPreferences so onboarding doesn't show again
+  Future<void> _completeOnboarding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(AppConstants.keyOnboardingCompleted, true);
+
+      if (mounted) {
+        // Navigate to home (replaces onboarding in navigation stack)
+        context.go(AppConstants.routeHome);
+      }
+    } catch (e) {
+      debugPrint('Error saving onboarding completion: $e');
+      // Still navigate even if saving fails
+      if (mounted) {
+        context.go(AppConstants.routeHome);
+      }
+    }
+  }
+
   void _skip() {
-    context.go(AppConstants.routeHome);
+    _completeOnboarding();
   }
 
   void _next() {
@@ -66,7 +71,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
         curve: Curves.easeInOut,
       );
     } else {
-      context.go(AppConstants.routeHome);
+      // Last page - complete onboarding
+      _completeOnboarding();
     }
   }
 
@@ -89,24 +95,30 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   children: [
                     // Skip Button
                     // HTML: rounded-full px-4 py-2 text-sm font-semibold
-                    TextButton(
-                      onPressed: _skip,
-                      style: TextButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16, // px-4
-                          vertical: 8, // py-2
+                    Semantics(
+                      button: true,
+                      label: 'Bỏ qua onboarding',
+                      enabled: true,
+                      onTap: _skip,
+                      child: TextButton(
+                        onPressed: _skip,
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16, // px-4
+                            vertical: 8, // py-2
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9999), // rounded-full
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9999), // rounded-full
-                        ),
-                      ),
-                      child: const Text(
-                        'Bỏ qua',
-                        style: TextStyle(
-                          fontSize: 14, // text-sm
-                          fontWeight: FontWeight.w600, // font-semibold
-                          color: AppColors.textSecondary,
+                        child: const Text(
+                          'Bỏ qua',
+                          style: TextStyle(
+                            fontSize: 14, // text-sm
+                            fontWeight: FontWeight.w600, // font-semibold
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -135,65 +147,79 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   children: [
                     // Page Indicators
                     // HTML: flex gap-2 justify-center
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_items.length, (index) {
-                        final isActive = index == _currentPage;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(horizontal: 4), // gap-2
-                          width: isActive ? 32 : 8, // h-2 w-8 : h-2 w-2
-                          height: 8, // h-2
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? AppColors.primary
-                                : AppColors.textSecondary.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(9999), // rounded-full
-                          ),
-                        );
-                      }),
+                    Semantics(
+                      label: 'Trang ${_currentPage + 1} trong ${_items.length}',
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(_items.length, (index) {
+                          final isActive = index == _currentPage;
+                          return Semantics(
+                            label: isActive ? 'Trang hiện tại' : 'Trang ${index + 1}',
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              margin: const EdgeInsets.symmetric(horizontal: 4), // gap-2
+                              width: isActive ? 32 : 8, // h-2 w-8 : h-2 w-2
+                              height: 8, // h-2
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? AppColors.primary
+                                    : AppColors.textSecondary.withValues(alpha: 0.3),
+                                borderRadius: BorderRadius.circular(9999), // rounded-full
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
 
                     const SizedBox(height: 32), // gap-8
 
                     // Primary Action Button
                     // HTML: rounded-2xl px-6 py-4 shadow-glow
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _next,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24, // px-6
-                            vertical: 16, // py-4
+                    Semantics(
+                      button: true,
+                      label: _currentPage < _items.length - 1
+                          ? 'Tiếp tục đến trang ${_currentPage + 2}'
+                          : 'Bắt đầu sử dụng ứng dụng',
+                      enabled: true,
+                      onTap: _next,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _next,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24, // px-6
+                              vertical: 16, // py-4
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16), // rounded-2xl
+                            ),
+                            elevation: 0,
+                            shadowColor: AppColors.primary.withValues(alpha: 0.3),
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16), // rounded-2xl
-                          ),
-                          elevation: 0,
-                          shadowColor: AppColors.primary.withValues(alpha: 0.3),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _currentPage < _items.length - 1 ? 'Tiếp tục' : 'Bắt đầu',
-                              style: const TextStyle(
-                                fontSize: 16, // text-base
-                                fontWeight: FontWeight.bold, // font-bold
-                                color: Colors.white,
-                                letterSpacing: 0.5, // tracking-wide
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _currentPage < _items.length - 1 ? 'Tiếp tục' : 'Bắt đầu',
+                                style: const TextStyle(
+                                  fontSize: 16, // text-base
+                                  fontWeight: FontWeight.bold, // font-bold
+                                  color: Colors.white,
+                                  letterSpacing: 0.5, // tracking-wide
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8), // gap-2
-                            const Icon(
-                              Icons.arrow_forward,
-                              size: 20, // text-[20px]
-                              color: Colors.white,
-                            ),
-                          ],
+                              const SizedBox(width: 8), // gap-2
+                              const Icon(
+                                Icons.arrow_forward,
+                                size: 20, // text-[20px]
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -210,6 +236,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
 /// Onboarding Page Content
 /// HTML: flex-1 px-6 items-center justify-start
+/// Helper function to convert badge icon name to IconData
+IconData _getIconFromName(String iconName) {
+  switch (iconName) {
+    case 'mic':
+      return Icons.mic;
+    case 'photo_camera':
+      return Icons.photo_camera;
+    case 'language':
+      return Icons.language;
+    case 'forum':
+      return Icons.forum;
+    default:
+      return Icons.mic;
+  }
+}
+
 class _OnboardingPageContent extends StatelessWidget {
   final OnboardingItem item;
 
@@ -288,26 +330,30 @@ class _OnboardingPageContent extends StatelessWidget {
                           // Image
                           // HTML: h-full w-full bg-cover bg-center
                           Positioned.fill(
-                            child: Image.asset(
-                              item.imagePath,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.center,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: AppColors.surfaceDark,
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.translate,
-                                      size: 80,
-                                      color: AppColors.primary,
+                            child: Semantics(
+                              image: true,
+                              label: item.title,
+                              child: Image.asset(
+                                item.imagePath,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.center,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    color: AppColors.surfaceDark,
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.translate,
+                                        size: 80,
+                                        color: AppColors.primary,
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
                           ),
 
-                          // Floating Badge
+                          // Floating Badge - Dynamic based on slide data
                           // HTML: absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1.5
                           Positioned(
                             bottom: 16, // bottom-4
@@ -332,18 +378,18 @@ class _OnboardingPageContent extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.mic,
+                                    _getIconFromName(item.badgeIcon),
                                     size: 18, // text-[18px]
                                     color: AppColors.primary,
                                   ),
-                                  SizedBox(width: 8), // gap-2
+                                  const SizedBox(width: 8), // gap-2
                                   Text(
-                                    'AI Voice Detect',
-                                    style: TextStyle(
+                                    item.badgeText,
+                                    style: const TextStyle(
                                       fontSize: 12, // text-xs
                                       fontWeight: FontWeight.w600, // font-semibold
                                       color: Color(0xFF111827), // text-gray-800
@@ -404,14 +450,5 @@ class _OnboardingPageContent extends StatelessWidget {
   }
 }
 
-class OnboardingItem {
-  final String title;
-  final String description;
-  final String imagePath;
-
-  OnboardingItem({
-    required this.title,
-    required this.description,
-    required this.imagePath,
-  });
-}
+// OnboardingItem model moved to lib/features/onboarding/data/models/onboarding_item.dart
+// This follows Clean Architecture pattern by separating data from presentation

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'translation_state.dart';
 
 abstract class TranslationEvent extends Equatable {
   const TranslationEvent();
@@ -51,4 +52,43 @@ class TargetLanguageChanged extends TranslationEvent {
 
   @override
   List<Object?> get props => [languageCode];
+}
+
+/// Connectivity status changed event
+class ConnectivityStatusChanged extends TranslationEvent {
+  final ConnectivityStatus status;
+
+  const ConnectivityStatusChanged(this.status);
+
+  @override
+  List<Object?> get props => [status];
+}
+
+/// Check current connectivity and update state
+class CheckConnectivityRequested extends TranslationEvent {
+  const CheckConnectivityRequested();
+}
+
+/// Download offline translation model for a language
+class DownloadLanguageModelRequested extends TranslationEvent {
+  final String languageCode;
+
+  const DownloadLanguageModelRequested(this.languageCode);
+
+  @override
+  List<Object?> get props => [languageCode];
+}
+
+/// Offline model availability changed
+class OfflineModelStatusChanged extends TranslationEvent {
+  final String languageCode;
+  final bool isAvailable;
+
+  const OfflineModelStatusChanged({
+    required this.languageCode,
+    required this.isAvailable,
+  });
+
+  @override
+  List<Object?> get props => [languageCode, isAvailable];
 }

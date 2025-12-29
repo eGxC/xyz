@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/models/translation_navigation_data.dart';
 import '../widgets/language_picker_modal.dart';
 
 /// Pixel-perfect implementation of Home screen
@@ -341,7 +342,15 @@ class _HomePageState extends State<HomePage> {
               // HTML: bg-primary px-6 py-2 rounded-full shadow-md
               ElevatedButton(
                 onPressed: () {
-                  context.push(AppConstants.routeTextTranslation);
+                  final navigationData = TranslationNavigationData(
+                    sourceText: _textController.text,
+                    sourceLanguage: _sourceLanguage,
+                    targetLanguage: _targetLanguage,
+                  );
+                  context.push(
+                    AppConstants.routeTextTranslation,
+                    extra: navigationData.toMap(),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,

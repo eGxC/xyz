@@ -30,6 +30,20 @@ import '../../features/auth/domain/usecases/sign_in_with_facebook.dart'
 import '../../features/auth/domain/usecases/sign_in_with_google.dart' as _i692;
 import '../../features/auth/domain/usecases/sign_out.dart' as _i568;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/forgot_password/data/datasources/forgot_password_remote_datasource.dart'
+    as _i732;
+import '../../features/forgot_password/di/forgot_password_injection.dart'
+    as _i551;
+import '../../features/forgot_password/domain/repositories/forgot_password_repository.dart'
+    as _i112;
+import '../../features/forgot_password/domain/usecases/reset_password.dart'
+    as _i194;
+import '../../features/forgot_password/domain/usecases/send_password_reset_email.dart'
+    as _i623;
+import '../../features/forgot_password/domain/usecases/verify_reset_code.dart'
+    as _i452;
+import '../../features/forgot_password/presentation/bloc/forgot_password_bloc.dart'
+    as _i161;
 import '../../features/phrasebook/data/datasources/phrasebook_local_datasource.dart'
     as _i640;
 import '../../features/phrasebook/di/phrasebook_injection.dart' as _i687;
@@ -68,6 +82,7 @@ extension GetItInjectableX on _i174.GetIt {
     final translationModule = _$TranslationModule();
     final authModule = _$AuthModule();
     final phrasebookModule = _$PhrasebookModule();
+    final forgotPasswordModule = _$ForgotPasswordModule();
     await gh.singletonAsync<_i460.SharedPreferences>(
       () => sharedPreferencesModule.prefs,
       preResolve: true,
@@ -99,10 +114,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i706.Uuid>(),
       ),
     );
+    gh.factory<_i148.DeviceIdService>(
+      () => _i148.DeviceIdService(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i787.AuthRepository>(
       () => authModule.authRepository(
         gh<_i161.AuthRemoteDataSource>(),
         gh<_i148.DeviceIdService>(),
+      ),
+    );
+    gh.lazySingleton<_i732.ForgotPasswordRemoteDataSource>(
+      () => forgotPasswordModule.forgotPasswordRemoteDataSource(
+        gh<_i59.FirebaseAuth>(),
       ),
     );
     gh.lazySingleton<_i111.GetCurrentUser>(
@@ -139,6 +162,26 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i640.PhrasebookLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i112.ForgotPasswordRepository>(
+      () => forgotPasswordModule.forgotPasswordRepository(
+        gh<_i732.ForgotPasswordRemoteDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i623.SendPasswordResetEmail>(
+      () => forgotPasswordModule.sendPasswordResetEmail(
+        gh<_i112.ForgotPasswordRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i452.VerifyResetCode>(
+      () => forgotPasswordModule.verifyResetCode(
+        gh<_i112.ForgotPasswordRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i194.ResetPassword>(
+      () => forgotPasswordModule.resetPassword(
+        gh<_i112.ForgotPasswordRepository>(),
+      ),
+    );
     gh.factory<_i905.TranslationRepository>(
       () => _i202.TranslationRepositoryImpl(
         gh<_i3.TranslationRemoteDataSource>(),
@@ -157,6 +200,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i844.ToggleFavoritePhrase>(
       () => phrasebookModule.toggleFavoritePhrase(
         gh<_i966.PhrasebookRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i161.ForgotPasswordBloc>(
+      () => forgotPasswordModule.forgotPasswordBloc(
+        gh<_i623.SendPasswordResetEmail>(),
+        gh<_i452.VerifyResetCode>(),
+        gh<_i194.ResetPassword>(),
       ),
     );
     gh.factory<_i199.TranslateText>(
@@ -184,3 +234,5 @@ class _$TranslationModule extends _i3.TranslationModule {}
 class _$AuthModule extends _i736.AuthModule {}
 
 class _$PhrasebookModule extends _i687.PhrasebookModule {}
+
+class _$ForgotPasswordModule extends _i551.ForgotPasswordModule {}

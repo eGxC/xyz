@@ -1,8 +1,10 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'package:injectable/injectable.dart';
 import 'dart:io';
 
+@injectable
 class DeviceIdService {
   static const String _deviceIdKey = 'device_id';
   final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();

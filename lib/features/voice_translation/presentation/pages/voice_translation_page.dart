@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:translator/translator.dart';
@@ -83,6 +84,31 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
     await _flutterTts.setSpeechRate(0.5);
     await _flutterTts.setVolume(1.0);
     await _flutterTts.setPitch(1.0);
+  }
+
+  Future<void> _speak(String text, String languageCode) async {
+    try {
+      await _flutterTts.setLanguage(languageCode);
+      await _flutterTts.speak(text);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to speak: $e')),
+        );
+      }
+    }
+  }
+
+  void _copyToClipboard(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã sao chép vào clipboard'),
+          duration: Duration(milliseconds: 1500),
+        ),
+      );
+    }
   }
 
   @override
@@ -294,7 +320,9 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
             // Settings Button
             InkWell(
               onTap: () {
-                // TODO: Show settings
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Cài đặt chưa được triển khai')),
+                );
               },
               borderRadius: BorderRadius.circular(24),
               child: Container(
@@ -532,7 +560,7 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                     children: [
                       InkWell(
                         onTap: () {
-                          // Copy to clipboard
+                          _copyToClipboard(message.translatedText);
                         },
                         child: const Icon(
                           Icons.content_copy,
@@ -543,7 +571,7 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                       const SizedBox(width: 16),
                       InkWell(
                         onTap: () {
-                          // Speak
+                          _speak(message.translatedText, _targetLanguage);
                         },
                         child: const Icon(
                           Icons.volume_up,
@@ -715,7 +743,7 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                     children: [
                       InkWell(
                         onTap: () {
-                          // Speak
+                          _speak(message.translatedText, _sourceLanguage);
                         },
                         child: const Icon(
                           Icons.volume_up,
@@ -726,7 +754,7 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                       const SizedBox(width: 16),
                       InkWell(
                         onTap: () {
-                          // Copy
+                          _copyToClipboard(message.translatedText);
                         },
                         child: const Icon(
                           Icons.content_copy,

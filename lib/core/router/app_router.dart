@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/auth/presentation/pages/social_login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/forgot_password/presentation/pages/forgot_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/text_translation/presentation/pages/text_translation_page.dart';
@@ -17,6 +19,7 @@ import '../../features/keyboard_config/presentation/pages/keyboard_config_page.d
 import '../../features/document_translation/presentation/pages/document_translation_page.dart';
 import '../../features/language_management/presentation/pages/language_management_page.dart';
 import '../constants/app_constants.dart';
+import '../di/injection.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(
@@ -31,7 +34,10 @@ class AppRouter {
       GoRoute(
         path: AppConstants.routeLogin,
         name: 'login',
-        builder: (context, state) => const SocialLoginPage(),
+        builder: (context, state) => BlocProvider<AuthBloc>.value(
+          value: getIt<AuthBloc>(),
+          child: const SocialLoginPage(),
+        ),
       ),
       GoRoute(
         path: AppConstants.routeRegister,
@@ -46,7 +52,9 @@ class AppRouter {
       GoRoute(
         path: AppConstants.routeTextTranslation,
         name: 'text-translation',
-        builder: (context, state) => const TextTranslationPage(),
+        builder: (context, state) => TextTranslationPage(
+          navigationData: state.extra as Map<String, dynamic>?,
+        ),
       ),
       GoRoute(
         path: AppConstants.routeVoiceTranslation,
@@ -76,7 +84,10 @@ class AppRouter {
       GoRoute(
         path: AppConstants.routeSettings,
         name: 'settings',
-        builder: (context, state) => const SettingsPage(),
+        builder: (context, state) => BlocProvider<AuthBloc>.value(
+          value: getIt<AuthBloc>(),
+          child: const SettingsPage(),
+        ),
       ),
       GoRoute(
         path: AppConstants.routePremium,

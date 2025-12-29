@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/models/language.dart';
+import '../../../../core/models/translation_navigation_data.dart';
 import '../../../../core/services/tts_helper.dart';
 import '../../../../core/utils/language_utils.dart';
 import '../bloc/translation_bloc.dart';
@@ -19,10 +20,22 @@ import 'translation_fullscreen_view.dart';
 /// Design: dịch_văn_bản_1
 /// Matches 100% with HTML design from code.html
 class TextTranslationPage extends StatefulWidget {
-  const TextTranslationPage({super.key});
+  final Map<String, dynamic>? navigationData;
+
+  const TextTranslationPage({
+    super.key,
+    this.navigationData,
+  });
 
   @override
   State<TextTranslationPage> createState() => _TextTranslationPageState();
+
+  /// Factory constructor for type-safe navigation
+  factory TextTranslationPage.fromNavigationData(
+    TranslationNavigationData data,
+  ) {
+    return TextTranslationPage(navigationData: data.toMap());
+  }
 }
 
 class _TextTranslationPageState extends State<TextTranslationPage> {
@@ -35,8 +48,27 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
     super.initState();
     _bloc = getIt<TranslationBloc>();
     _initTts();
-    // Set initial text for demo
-    _inputController.text = 'Xin chào, hôm nay bạn thế nào?';
+    _initializeFromNavigation();
+  }
+
+  /// Initialize input text and languages from navigation data
+  void _initializeFromNavigation() {
+    final navigationData = TranslationNavigationData.fromMap(widget.navigationData);
+
+    if (navigationData.isValid) {
+      _inputController.text = navigationData.sourceText;
+
+      // Update language settings if provided
+      if (navigationData.sourceLanguage != null) {
+        _bloc.add(SourceLanguageChanged(navigationData.sourceLanguage!));
+      }
+      if (navigationData.targetLanguage != null) {
+        _bloc.add(TargetLanguageChanged(navigationData.targetLanguage!));
+      }
+    } else {
+      // Set demo text if no valid navigation data
+      _inputController.text = 'Xin chào, hôm nay bạn thế nào?';
+    }
   }
 
   void _initTts() {
