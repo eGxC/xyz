@@ -131,29 +131,25 @@ class TranslationBloc extends Bloc<TranslationEvent, TranslationState> {
       hasOfflineModel: state.hasOfflineModel,
     ));
 
-    // Check premium status
+    // Check premium status - extract user from result
     final userResult = await getCurrentUser.call(NoParams());
-    userResult.fold(
-      (failure) {
-        // User not logged in - proceed with free tier
-      },
-      (user) {
-        // Check if user can perform translation
-        if (!PremiumService.canUseAdvancedAI(user) &&
-            event.text.length > 1000) {
-          emit(TranslationError(
-            message: 'ข้อความยาวเกิน 1000 ตัวอักษร\n'
-                'นี่เป็นฟีเจอร์ Premium\n'
-                'โปรดอัพเกรดเพื่อใช้งาน',
-            sourceLanguage: event.sourceLanguage,
-            targetLanguage: event.targetLanguage,
-            connectivity: state.connectivity,
-            hasOfflineModel: state.hasOfflineModel,
-          ));
-          return;
-        }
-      },
-    );
+    final user = userResult.getOrNull();
+
+    // Check if user has premium requirements for this text
+    if (user != null &&
+        !PremiumService.canUseAdvancedAI(user) &&
+        event.text.length > 1000) {
+      emit(TranslationError(
+        message: 'ข้อความยาวเกิน 1000 ตัวอักษร\n'
+            'นี่เป็นฟีเจอร์ Premium\n'
+            'โปรดอัพเกรดเพื่อใช้งาน',
+        sourceLanguage: event.sourceLanguage,
+        targetLanguage: event.targetLanguage,
+        connectivity: state.connectivity,
+        hasOfflineModel: state.hasOfflineModel,
+      ));
+      return; // Properly exits the method
+    }
 
     // Check current connectivity
     final results = await _connectivity.checkConnectivity();
