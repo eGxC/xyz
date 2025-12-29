@@ -14,6 +14,7 @@ import '../bloc/translation_bloc.dart';
 import '../bloc/translation_event.dart';
 import '../bloc/translation_state.dart';
 import '../widgets/language_picker_modal.dart';
+import '../widgets/pronunciation_guide.dart';
 import 'translation_fullscreen_view.dart';
 
 /// Pixel-perfect implementation of Text Translation screen
@@ -891,22 +892,7 @@ Dịch bởi EasyTranslate AI''';
           ),
 
           // Pronunciation guide (IPA)
-          // HTML: text-sm font-mono text-gray-400 dark:text-gray-500 mt-2
-          if (state.translation.pronunciation != null &&
-              state.translation.pronunciation!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8), // mt-2
-              child: Text(
-                state.translation.pronunciation!,
-                style: const TextStyle(
-                  fontSize: 14, // text-sm
-                  fontFamily: 'monospace', // font-mono
-                  color: Color(0xFF9CA3AF), // text-gray-400 dark:text-gray-500
-                  height: 1.5,
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ),
+          PronunciationGuide(pronunciation: state.translation.pronunciation),
 
           const SizedBox(height: 24), // mt-6
 
@@ -957,6 +943,7 @@ Dịch bởi EasyTranslate AI''';
                           translatedText: state.translation.translatedText,
                           sourceLanguage: _bloc.state.sourceLanguage,
                           targetLanguage: _bloc.state.targetLanguage,
+                          pronunciation: state.translation.pronunciation,
                         ),
                       ),
                     );

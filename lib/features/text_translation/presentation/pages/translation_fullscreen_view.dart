@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/tts_helper.dart';
 import '../../../../core/utils/language_utils.dart';
+import '../widgets/pronunciation_guide.dart';
 
 /// Fullscreen Translation View
 /// Shows translated text in large, readable format with minimal UI chrome
@@ -12,6 +13,7 @@ class TranslationFullscreenView extends StatefulWidget {
   final String translatedText;
   final String sourceLanguage;
   final String targetLanguage;
+  final String? pronunciation;
 
   const TranslationFullscreenView({
     super.key,
@@ -19,6 +21,7 @@ class TranslationFullscreenView extends StatefulWidget {
     required this.translatedText,
     required this.sourceLanguage,
     required this.targetLanguage,
+    this.pronunciation,
   });
 
   @override
@@ -163,16 +166,28 @@ class _TranslationFullscreenViewState extends State<TranslationFullscreenView> {
               child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                  child: Text(
-                    currentText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 42, // Large, highly readable
-                      fontWeight: FontWeight.w500,
-                      height: 1.6,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.3,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        currentText,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 42, // Large, highly readable
+                          fontWeight: FontWeight.w500,
+                          height: 1.6,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      // Show pronunciation only for translated text
+                      if (!_showSourceText)
+                        PronunciationGuide(
+                          pronunciation: widget.pronunciation,
+                          topPadding: 16,
+                          fontSize: 16,
+                        ),
+                    ],
                   ),
                 ),
               ),
