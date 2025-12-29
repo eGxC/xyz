@@ -12,6 +12,13 @@ abstract class ForgotPasswordRemoteDataSource {
 
   /// Reset password using reset code and new password
   Future<void> resetPassword(String code, String newPassword);
+
+  /// Reset password using recovery token from deep link (userId + secret)
+  Future<void> resetPasswordWithRecovery(
+    String userId,
+    String secret,
+    String newPassword,
+  );
 }
 
 class ForgotPasswordRemoteDataSourceImpl
@@ -73,36 +80,34 @@ class ForgotPasswordRemoteDataSourceImpl
     }
   }
 
+  /// Reset password using userId and secret from recovery link
+  /// This method is called after user clicks the reset link in their email
+  /// The userId and secret are extracted by DeepLinkService
   @override
-  Future<void> resetPassword(String code, String newPassword) async {
+  Future<void> resetPasswordWithRecovery(
+    String userId,
+    String secret,
+    String newPassword,
+  ) async {
     _verifyAppwriteInitialized();
 
     try {
-      final account = Account(AppwriteService.getAppwriteClient());
-
-      // Extract userId and secret from the reset link
-      // In a real app, these would be passed from the deep link callback
-      // For now, we'll need to get the current user and use the code as secret
-      // This is a simplified implementation
-
-      // Validate password
+      // Validate password strength
       if (newPassword.isEmpty || newPassword.length < 8) {
         throw AuthException('รหัสผ่านต้องมีความยาวอย่างน้อย 8 อักขระ');
       }
 
-      // In Appwrite, the recovery code comes with userId and secret
-      // These should be extracted from the deep link in the reset flow
-      // For now, we'll use updateRecovery which takes the recovery code
+      final account = Account(AppwriteService.getAppwriteClient());
 
-      // Note: This is a simplified version. In a production app,
-      // the userId and secret would be extracted from the deep link
-      debugPrint('⚠️ resetPassword requires userId and secret from reset link');
-      debugPrint('⚠️ Please implement deep link handling for recovery');
-
-      throw AuthException(
-        'การรีเซ็ตรหัสผ่านต้องการข้อมูลจากลิงก์อีเมล\n'
-        'โปรดคลิกลิงก์ในอีเมลรีเซ็ตรหัสผ่าน',
+      // Use Appwrite's updateRecovery with userId and secret from the link
+      await account.updateRecovery(
+        userId: userId,
+        secret: secret,
+        password: newPassword,
+        passwordAgain: newPassword,
       );
+
+      debugPrint('✅ Password reset successful for user: ${userId.substring(0, 8)}...');
     } on AppwriteException catch (e) {
       if (e.code == 'user_invalid_token' || e.code == 'user_recovery_invalid') {
         throw AuthException('ลิงก์รีเซ็ตหมดอายุหรือไม่ถูกต้อง');
@@ -112,6 +117,30 @@ class ForgotPasswordRemoteDataSourceImpl
         throw AuthException('รหัสผ่านอ่อนแอเกินไป โปรดเลือกรหัสผ่านที่แข็งแกร่งกว่า');
       }
       throw AuthException('ไม่สามารถรีเซ็ตรหัสผ่าน: ${e.message}');
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('ข้อผิดพลาดที่ไม่คาดคิดเมื่อรีเซ็ตรหัสผ่าน: $e');
+    }
+  }
+
+  @override
+  Future<void> resetPassword(String code, String newPassword) async {
+    _verifyAppwriteInitialized();
+
+    try {
+      // This method is deprecated in favor of resetPasswordWithRecovery
+      // which requires userId and secret from the deep link
+      // Kept for backward compatibility but will throw error
+
+      // Validate password
+      if (newPassword.isEmpty || newPassword.length < 8) {
+        throw AuthException('รหัสผ่านต้องมีความยาวอย่างน้อย 8 อักขระ');
+      }
+
+      throw AuthException(
+        'การรีเซ็ตรหัสผ่านต้องใช้ใหม่ resetPasswordWithRecovery(userId, secret, password)\n'
+        'โปรดคลิกลิงก์ในอีเมลรีเซ็ตรหัสผ่านเพื่อใช้ฟีเจอร์นี้',
+      );
     } catch (e) {
       if (e is AuthException) rethrow;
       throw AuthException('ข้อผิดพลาดที่ไม่คาดคิดเมื่อรีเซ็ตรหัสผ่าน: $e');

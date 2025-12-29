@@ -7,6 +7,7 @@ import 'core/theme/theme_cubit.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/injection.dart';
 import 'core/config/appwrite_config.dart';
+import 'core/services/deep_link_service.dart';
 import 'features/settings/presentation/cubit/settings_cubit.dart';
 
 void main() async {
@@ -26,6 +27,14 @@ void main() async {
 
   // Initialize Dependency Injection
   await configureDependencies();
+
+  // Initialize Deep Link Service for password reset flow
+  try {
+    await DeepLinkService().initialize();
+    debugPrint('✅ Deep Link Service initialized');
+  } catch (e) {
+    debugPrint('⚠️ Deep Link Service initialization: $e');
+  }
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(

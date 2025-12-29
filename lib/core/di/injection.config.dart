@@ -17,6 +17,10 @@ import 'package:uuid/uuid.dart' as _i706;
 
 import '../../features/auth/data/datasources/auth_remote_datasource.dart'
     as _i161;
+import '../../features/auth/data/datasources/user_preferences_datasource.dart'
+    as _i832;
+import '../../features/auth/data/datasources/user_profile_datasource.dart'
+    as _i483;
 import '../../features/auth/di/auth_injection.dart' as _i736;
 import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
 import '../../features/auth/domain/usecases/get_current_user.dart' as _i111;
@@ -35,6 +39,8 @@ import '../../features/forgot_password/domain/repositories/forgot_password_repos
     as _i112;
 import '../../features/forgot_password/domain/usecases/reset_password.dart'
     as _i194;
+import '../../features/forgot_password/domain/usecases/reset_password_with_recovery.dart'
+    as _i885;
 import '../../features/forgot_password/domain/usecases/send_password_reset_email.dart'
     as _i623;
 import '../../features/forgot_password/domain/usecases/verify_reset_code.dart'
@@ -53,6 +59,11 @@ import '../../features/phrasebook/domain/usecases/toggle_favorite_phrase.dart'
     as _i844;
 import '../../features/phrasebook/presentation/bloc/phrasebook_bloc.dart'
     as _i373;
+import '../../features/settings/data/datasources/settings_local_datasource.dart'
+    as _i723;
+import '../../features/settings/di/settings_injection.dart' as _i254;
+import '../../features/settings/presentation/cubit/settings_cubit.dart'
+    as _i792;
 import '../../features/text_translation/data/datasources/translation_local_datasource.dart'
     as _i576;
 import '../../features/text_translation/data/datasources/translation_remote_datasource.dart'
@@ -66,7 +77,10 @@ import '../../features/text_translation/domain/usecases/translate_text.dart'
 import '../../features/text_translation/presentation/bloc/translation_bloc.dart'
     as _i438;
 import '../services/device_id_service.dart' as _i148;
+import '../services/premium_service.dart' as _i608;
 import '../services/tts_service.dart' as _i27;
+import '../theme/theme_cubit.dart' as _i611;
+import 'core_modules.dart' as _i798;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -77,18 +91,27 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final sharedPreferencesModule = _$SharedPreferencesModule();
     final translationModule = _$TranslationModule();
+    final coreModule = _$CoreModule();
     final authModule = _$AuthModule();
     final forgotPasswordModule = _$ForgotPasswordModule();
     final phrasebookModule = _$PhrasebookModule();
+    final settingsModule = _$SettingsModule();
     await gh.singletonAsync<_i460.SharedPreferences>(
       () => sharedPreferencesModule.prefs,
       preResolve: true,
     );
     gh.singleton<_i164.GoogleTranslator>(() => translationModule.translator);
     gh.singleton<_i706.Uuid>(() => translationModule.uuid);
+    gh.lazySingleton<_i608.PremiumService>(() => coreModule.premiumService());
     gh.lazySingleton<_i27.TtsService>(() => _i27.TtsService());
     gh.lazySingleton<_i161.AuthRemoteDataSource>(
       () => authModule.authRemoteDataSource,
+    );
+    gh.lazySingleton<_i483.UserProfileDataSource>(
+      () => authModule.userProfileDataSource,
+    );
+    gh.lazySingleton<_i832.UserPreferencesDataSource>(
+      () => authModule.userPreferencesDataSource,
     );
     gh.lazySingleton<_i732.ForgotPasswordRemoteDataSource>(
       () => forgotPasswordModule.forgotPasswordRemoteDataSource,
@@ -155,6 +178,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i732.ForgotPasswordRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i611.ThemeCubit>(
+      () => coreModule.themeCubit(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i723.SettingsLocalDataSource>(
+      () =>
+          settingsModule.settingsLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i623.SendPasswordResetEmail>(
       () => forgotPasswordModule.sendPasswordResetEmail(
         gh<_i112.ForgotPasswordRepository>(),
@@ -167,6 +197,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i194.ResetPassword>(
       () => forgotPasswordModule.resetPassword(
+        gh<_i112.ForgotPasswordRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i885.ResetPasswordWithRecovery>(
+      () => forgotPasswordModule.resetPasswordWithRecovery(
         gh<_i112.ForgotPasswordRepository>(),
       ),
     );
@@ -190,15 +225,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i966.PhrasebookRepository>(),
       ),
     );
+    gh.lazySingleton<_i792.SettingsCubit>(
+      () => settingsModule.settingsCubit(gh<_i723.SettingsLocalDataSource>()),
+    );
+    gh.factory<_i199.TranslateText>(
+      () => _i199.TranslateText(gh<_i905.TranslationRepository>()),
+    );
     gh.lazySingleton<_i161.ForgotPasswordBloc>(
       () => forgotPasswordModule.forgotPasswordBloc(
         gh<_i623.SendPasswordResetEmail>(),
         gh<_i452.VerifyResetCode>(),
         gh<_i194.ResetPassword>(),
+        gh<_i885.ResetPasswordWithRecovery>(),
       ),
-    );
-    gh.factory<_i199.TranslateText>(
-      () => _i199.TranslateText(gh<_i905.TranslationRepository>()),
     );
     gh.lazySingleton<_i373.PhrasebookBloc>(
       () => phrasebookModule.phrasebookBloc(
@@ -209,7 +248,10 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.factory<_i438.TranslationBloc>(
-      () => _i438.TranslationBloc(gh<_i199.TranslateText>()),
+      () => _i438.TranslationBloc(
+        gh<_i199.TranslateText>(),
+        gh<_i111.GetCurrentUser>(),
+      ),
     );
     return this;
   }
@@ -219,8 +261,12 @@ class _$SharedPreferencesModule extends _i576.SharedPreferencesModule {}
 
 class _$TranslationModule extends _i3.TranslationModule {}
 
+class _$CoreModule extends _i798.CoreModule {}
+
 class _$AuthModule extends _i736.AuthModule {}
 
 class _$ForgotPasswordModule extends _i551.ForgotPasswordModule {}
 
 class _$PhrasebookModule extends _i687.PhrasebookModule {}
+
+class _$SettingsModule extends _i254.SettingsModule {}

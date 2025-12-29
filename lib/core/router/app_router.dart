@@ -6,6 +6,7 @@ import '../../features/auth/presentation/pages/social_login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/forgot_password/presentation/pages/forgot_password_page.dart';
+import '../../features/forgot_password/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/text_translation/presentation/pages/text_translation_page.dart';
 import '../../features/voice_translation/presentation/pages/voice_translation_page.dart';
@@ -101,6 +102,17 @@ class AppRouter {
         path: AppConstants.routeForgotPassword,
         name: 'forgot-password',
         builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        name: 'reset-password',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, String?>?;
+          return ResetPasswordPage(
+            userId: extra?['userId'],
+            secret: extra?['secret'],
+          );
+        },
       ),
       GoRoute(
         path: AppConstants.routeKeyboardConfig,

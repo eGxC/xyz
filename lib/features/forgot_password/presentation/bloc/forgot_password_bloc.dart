@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/usecases/send_password_reset_email.dart';
 import '../../domain/usecases/verify_reset_code.dart';
 import '../../domain/usecases/reset_password.dart';
+import '../../domain/usecases/reset_password_with_recovery.dart';
 import 'forgot_password_event.dart';
 import 'forgot_password_state.dart';
 
@@ -9,6 +10,7 @@ class ForgotPasswordBloc extends Bloc<ForgotPasswordEvent, ForgotPasswordState> 
   final SendPasswordResetEmail sendPasswordResetEmail;
   final VerifyResetCode verifyResetCode;
   final ResetPassword resetPassword;
+  final ResetPasswordWithRecovery resetPasswordWithRecovery;
 
   String? _currentEmail;
 
@@ -16,12 +18,14 @@ class ForgotPasswordBloc extends Bloc<ForgotPasswordEvent, ForgotPasswordState> 
     required this.sendPasswordResetEmail,
     required this.verifyResetCode,
     required this.resetPassword,
+    required this.resetPasswordWithRecovery,
   }) : super(const ForgotPasswordInitial()) {
     on<ForgotPasswordEmailSubmitted>(_onEmailSubmitted);
     on<ForgotPasswordCodeSubmitted>(_onCodeSubmitted);
     on<ForgotPasswordNewPasswordSubmitted>(_onPasswordSubmitted);
     on<ForgotPasswordResetFlow>(_onResetFlow);
     on<ForgotPasswordResendCode>(_onResendCode);
+    on<ResetPasswordWithRecoveryRequested>(_onResetPasswordWithRecovery);
   }
 
   Future<void> _onEmailSubmitted(
@@ -136,6 +140,35 @@ class ForgotPasswordBloc extends Bloc<ForgotPasswordEvent, ForgotPasswordState> 
       (_) {
         _currentEmail = event.email;
         emit(ForgotPasswordCodeStep(event.email));
+      },
+    );
+  }
+
+  Future<void> _onResetPasswordWithRecovery(
+    ResetPasswordWithRecoveryRequested event,
+    Emitter<ForgotPasswordState> emit,
+  ) async {
+    emit(const ForgotPasswordPasswordLoading(''));
+
+    final params = ResetPasswordWithRecoveryParams(
+      userId: event.userId,
+      secret: event.secret,
+      newPassword: event.newPassword,
+      confirmPassword: event.newPassword,
+    );
+
+    final result = await resetPasswordWithRecovery(params);
+
+    result.fold(
+      (failure) {
+        emit(ForgotPasswordError(
+          message: failure.message,
+          retryableStep: 'password',
+        ));
+      },
+      (_) {
+        _currentEmail = null;
+        emit(const ForgotPasswordSuccess());
       },
     );
   }

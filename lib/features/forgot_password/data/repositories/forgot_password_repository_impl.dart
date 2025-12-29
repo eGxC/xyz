@@ -52,4 +52,20 @@ class ForgotPasswordRepositoryImpl implements ForgotPasswordRepository {
       return Left(AuthFailure('Failed to reset password'));
     }
   }
+
+  @override
+  Future<Either<Failure, void>> resetPasswordWithRecovery(
+    String userId,
+    String secret,
+    String newPassword,
+  ) async {
+    try {
+      await remoteDataSource.resetPasswordWithRecovery(userId, secret, newPassword);
+      return const Right(null);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } catch (e) {
+      return Left(AuthFailure('Failed to reset password'));
+    }
+  }
 }

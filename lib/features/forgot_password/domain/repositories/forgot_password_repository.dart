@@ -13,4 +13,12 @@ abstract class ForgotPasswordRepository {
   /// Reset the password with new password
   /// Returns [Right] with unit if successful, [Left] with [Failure] if error
   Future<Either<Failure, void>> resetPassword(String newPassword);
+
+  /// Reset password using recovery token from deep link (userId + secret)
+  /// Returns [Right] with unit if successful, [Left] with [Failure] if error
+  Future<Either<Failure, void>> resetPasswordWithRecovery(
+    String userId,
+    String secret,
+    String newPassword,
+  );
 }

@@ -4,6 +4,7 @@ import '../data/datasources/forgot_password_remote_datasource.dart';
 import '../data/repositories/forgot_password_repository_impl.dart';
 import '../domain/repositories/forgot_password_repository.dart';
 import '../domain/usecases/reset_password.dart';
+import '../domain/usecases/reset_password_with_recovery.dart';
 import '../domain/usecases/send_password_reset_email.dart';
 import '../domain/usecases/verify_reset_code.dart';
 import '../presentation/bloc/forgot_password_bloc.dart';
@@ -46,15 +47,24 @@ abstract class ForgotPasswordModule {
   }
 
   @lazySingleton
+  ResetPasswordWithRecovery resetPasswordWithRecovery(
+    ForgotPasswordRepository repository,
+  ) {
+    return ResetPasswordWithRecovery(repository);
+  }
+
+  @lazySingleton
   ForgotPasswordBloc forgotPasswordBloc(
     SendPasswordResetEmail sendPasswordResetEmailUseCase,
     VerifyResetCode verifyResetCodeUseCase,
     ResetPassword resetPasswordUseCase,
+    ResetPasswordWithRecovery resetPasswordWithRecoveryUseCase,
   ) {
     return ForgotPasswordBloc(
       sendPasswordResetEmail: sendPasswordResetEmailUseCase,
       verifyResetCode: verifyResetCodeUseCase,
       resetPassword: resetPasswordUseCase,
+      resetPasswordWithRecovery: resetPasswordWithRecoveryUseCase,
     );
   }
 }

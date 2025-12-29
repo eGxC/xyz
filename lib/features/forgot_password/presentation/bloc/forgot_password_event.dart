@@ -50,3 +50,18 @@ class ForgotPasswordResendCode extends ForgotPasswordEvent {
   @override
   List<Object?> get props => [email];
 }
+
+class ResetPasswordWithRecoveryRequested extends ForgotPasswordEvent {
+  final String userId;
+  final String secret;
+  final String newPassword;
+
+  const ResetPasswordWithRecoveryRequested({
+    required this.userId,
+    required this.secret,
+    required this.newPassword,
+  });
+
+  @override
+  List<Object?> get props => [userId, secret, newPassword];
+}
