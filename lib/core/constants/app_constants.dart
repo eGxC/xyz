@@ -97,6 +97,32 @@ class AppConstants {
   static const String routeKeyboardConfig = '/keyboard-config';
   static const String routeDocumentTranslation = '/document-translation';
 
+  // AR Subtitle & Camera Assets
+  static const String arBackgroundImage =
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBr-phGhkFcTwGeagH66DcLA6puGG02X6iiUa32lFKhKQJrckhZo8-TXd8IiHE9ccPpdYzvtngOYO-bYrbrgcIGydLzv_NVIeubq5w7AShQWyiN9vy5FCqL2EGomDkZJWm6D9fMBP4uUnGx10a9SSpyLhsU_ZR91gFQuirRyhAYIohuBElgH3peHTKpzZGQADr7eO1xhi6whWHRmkX6qpcFwC-k-ubekHaHMBqCyhorZqVh0qNzKANtSw9UPrxOqIULMlY1CHRkGRc';
+
+  // AR Subtitle Modes
+  static const String arModeLiveAR = 'live_ar';
+  static const String arModeDocScan = 'doc_scan';
+
+  // Language Options (for UI display)
+  static const List<String> sourceLanguages = [
+    'Auto-Detect',
+    'Tiếng Việt',
+    'English',
+    '中文',
+    '日本語',
+    '한국어',
+  ];
+
+  static const List<String> targetLanguages = [
+    'Tiếng Việt',
+    'English',
+    '中文',
+    '日本語',
+    '한국어',
+  ];
+
   // Error Messages
   static const String errorGeneric = 'Something went wrong. Please try again.';
   static const String errorNetwork = 'No internet connection.';

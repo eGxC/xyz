@@ -4,10 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:translator/translator.dart';
+import 'package:uuid/uuid.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/models/language.dart';
 import '../../../../core/services/tts_helper.dart';
-import '../../../../core/widgets/language_switcher_pill.dart';
+import '../../../text_translation/presentation/widgets/language_picker_modal.dart';
+import '../../../text_translation/data/datasources/translation_remote_datasource.dart';
+import '../widgets/ar_language_switcher_pill.dart';
 
 /// AR Subtitle & Document Scanner Page
 /// Design: ar_camera_translator_&_subtitle_1, ar_camera_translator_&_subtitle_2
@@ -40,8 +45,8 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
     with WidgetsBindingObserver {
   // UI State
   String _selectedTab = 'Live Subtitle';
-  String _sourceLanguage = 'Auto-Detect';
-  String _targetLanguage = 'Tiếng Việt';
+  late Language _sourceLanguage;
+  late Language _targetLanguage;
 
   // Camera State
   CameraController? _cameraController;
@@ -52,8 +57,14 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
   bool _isFlashOn = false;
   int _scannedDocumentCount = 0;
 
+  // Translation State
+  String? _detectedText;
+  String? _translatedText;
+  bool _isTranslating = false;
+
   // Services
   late TtsHelper _ttsHelper;
+  late TranslationRemoteDataSource _translationService;
   final ImagePicker _imagePicker = ImagePicker();
 
   @override
@@ -61,6 +72,17 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _selectedTab = widget.initialTab ?? 'Live Subtitle';
+
+    // Initialize languages
+    _sourceLanguage = LanguageData.getLanguageByCode('auto');
+    _targetLanguage = LanguageData.getLanguageByCode('vi');
+
+    // Initialize translation service
+    _translationService = TranslationRemoteDataSourceImpl(
+      GoogleTranslator(),
+      const Uuid(),
+    );
+
     _initializeCamera();
     _initTts();
   }
@@ -139,8 +161,9 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
 
     _cameraController = CameraController(
       _cameras![_selectedCameraIdx],
-      ResolutionPreset.medium,
+      ResolutionPreset.high, // Changed from medium to high for better quality
       enableAudio: false,
+      imageFormatGroup: ImageFormatGroup.bgra8888,
     );
 
     try {
@@ -180,20 +203,43 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
     try {
       setState(() => _isProcessing = true);
 
-      await _cameraController!.takePicture();
+      final image = await _cameraController!.takePicture();
 
-      if (mounted) {
-        setState(() {
-          _isProcessing = false;
-        });
+      // Perform OCR on captured image
+      final detectedText = await _performOCR(image);
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image captured. Ready to translate.')),
-        );
+      if (detectedText != null && detectedText.isNotEmpty) {
+        // Translate detected text using selected languages
+        await _translateDetectedText(detectedText);
+
+        if (mounted) {
+          setState(() => _isProcessing = false);
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Detected: "$detectedText"\nTranslated: "$_translatedText"',
+              ),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          setState(() => _isProcessing = false);
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No text detected in image'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isProcessing = false);
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to capture image: $e'),
@@ -233,132 +279,36 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
     }
   }
 
-  void _showLanguageSelector() {
+  void _showSourceLanguageSelector() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF1F2933),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-          border: Border(
-            top: BorderSide(
-              color: Colors.white.withValues(alpha: 0.1),
-              width: 1,
-            ),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ngôn Ngữ Nguồn / Source',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: AppConstants.sourceLanguages
-                    .map((lang) => _buildLanguageTag(
-                          label: lang,
-                          current: _sourceLanguage,
-                          isSourceLanguage: true,
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'Ngôn Ngữ Đích / Target',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: AppConstants.targetLanguages
-                    .map((lang) => _buildLanguageTag(
-                          label: lang,
-                          current: _targetLanguage,
-                          isSourceLanguage: false,
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text(
-                    'Đóng',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (context) => LanguagePickerModal(
+        currentLanguage: _sourceLanguage,
+        showAutoDetect: true,
+        onLanguageSelected: (language) {
+          setState(() {
+            _sourceLanguage = language;
+          });
+        },
       ),
     );
   }
 
-  Widget _buildLanguageTag({
-    required String label,
-    required String current,
-    required bool isSourceLanguage,
-  }) {
-    final isSelected = label == current;
-    return GestureDetector(
-      onTap: () {
-        Navigator.pop(context);
-        setState(() {
-          if (isSourceLanguage) {
-            _sourceLanguage = label;
-          } else {
-            _targetLanguage = label;
-          }
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary
-              : Colors.white.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary
-                : Colors.white.withValues(alpha: 0.2),
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.white70,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+  void _showTargetLanguageSelector() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => LanguagePickerModal(
+        currentLanguage: _targetLanguage,
+        showAutoDetect: false,
+        onLanguageSelected: (language) {
+          setState(() {
+            _targetLanguage = language;
+          });
+        },
       ),
     );
   }
@@ -407,6 +357,63 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
     }
   }
 
+  /// Perform OCR on captured image
+  /// Currently returns mock data for testing
+  /// TODO: Replace with actual google_mlkit_text_recognition implementation
+  Future<String?> _performOCR(XFile imageFile) async {
+    try {
+      // Mock OCR - replace with real implementation using google_mlkit_text_recognition
+      // Real implementation would:
+      // 1. Create InputImage from file
+      // 2. Initialize TextRecognizer
+      // 3. Process image
+      // 4. Extract text blocks
+      // 5. Return concatenated text
+
+      await Future.delayed(const Duration(milliseconds: 500));
+      return 'Phở Bò'; // Mock detected text
+    } catch (e) {
+      debugPrint('OCR Error: $e');
+      return null;
+    }
+  }
+
+  /// Translate detected text using selected source and target languages
+  /// Integrates with Google Translator API
+  Future<void> _translateDetectedText(String text) async {
+    if (text.trim().isEmpty) return;
+
+    setState(() {
+      _isTranslating = true;
+      _detectedText = text;
+    });
+
+    try {
+      final result = await _translationService.translateText(
+        text: text,
+        sourceLanguage: _sourceLanguage.code,
+        targetLanguage: _targetLanguage.code,
+      );
+
+      if (mounted) {
+        setState(() {
+          _translatedText = result.translatedText;
+          _isTranslating = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isTranslating = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Translation failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -419,7 +426,18 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
                     color: Colors.black,
                     child: const Center(child: CircularProgressIndicator()),
                   )
-                : CameraPreview(_cameraController!),
+                : ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        // Width and height are swapped to account for device orientation
+                        // Camera preview rotates 90°, so we swap dimensions to maintain aspect ratio
+                        width: _cameraController!.value.previewSize?.height ?? 0,
+                        height: _cameraController!.value.previewSize?.width ?? 0,
+                        child: CameraPreview(_cameraController!),
+                      ),
+                    ),
+                  ),
           ),
 
           // Gradient overlay
@@ -727,33 +745,63 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'Detected: Phở Bò',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade400,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.5,
+                                if (_detectedText != null) ...[
+                                  Text(
+                                    'Detected: $_detectedText',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Beef Noodle Soup',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.2,
+                                  const SizedBox(height: 4),
+                                ] else
+                                  Text(
+                                    'Point camera at text',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Traditional Vietnamese soup consisting of broth, rice noodles, and herbs.',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade300,
-                                    fontSize: 13,
+                                if (_isTranslating)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.grey.shade300,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else if (_translatedText != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _translatedText!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.2,
+                                    ),
                                   ),
-                                ),
+                                ] else
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: Text(
+                                      'Tap camera to translate',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade400,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -820,19 +868,11 @@ class _ARSubtitlePageState extends State<ARSubtitlePage>
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Center(
-                    child: LanguageSwitcherPill(
-                      sourceLanguage: _sourceLanguage,
-                      targetLanguage: _targetLanguage,
-                      onSourceTap: _showLanguageSelector,
-                      onTargetTap: _showLanguageSelector,
-                      onSwapTap: () {
-                        setState(() {
-                          final temp = _sourceLanguage;
-                          _sourceLanguage = _targetLanguage;
-                          _targetLanguage = temp;
-                        });
-                      },
-                      isSourceSelected: _sourceLanguage != 'Auto-Detect',
+                    child: ARLanguageSwitcherPill(
+                      sourceLanguage: _sourceLanguage.nativeName,
+                      targetLanguage: _targetLanguage.nativeName,
+                      onSourceTap: _showSourceLanguageSelector,
+                      onTargetTap: _showTargetLanguageSelector,
                     ),
                   ),
                 ),

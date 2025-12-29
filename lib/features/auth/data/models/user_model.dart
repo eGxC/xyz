@@ -1,5 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../domain/entities/user_entity.dart';
+import 'package:appwrite/models.dart' as models;
 
 class UserModel extends UserEntity {
   const UserModel({
@@ -13,19 +13,16 @@ class UserModel extends UserEntity {
     super.deviceId,
   });
 
-  /// Create UserModel from Firebase User
-  factory UserModel.fromFirebaseUser(
-    firebase_auth.User user,
-    AuthProvider provider,
-  ) {
+  /// Create UserModel from Appwrite User
+  factory UserModel.fromAppwriteUser(models.User user, {AuthProvider? provider}) {
     return UserModel(
-      id: user.uid,
+      id: user.$id,
       email: user.email,
-      displayName: user.displayName,
-      photoUrl: user.photoURL,
-      provider: provider,
-      isPremium: false, // Will be fetched from backend
-      premiumExpiryDate: null, // Will be fetched from backend
+      displayName: user.name.isNotEmpty ? user.name : null,
+      photoUrl: null,
+      provider: provider ?? AuthProvider.email,
+      isPremium: false,
+      premiumExpiryDate: null,
     );
   }
 

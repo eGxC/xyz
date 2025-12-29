@@ -31,13 +31,12 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
   final ScrollController _scrollController = ScrollController();
 
   bool _isListening = false;
-  bool _isTranslating = false;
+  bool _speechInitialized = false;
   String _sourceLanguage = 'en'; // Vietnamese
   String _targetLanguage = 'vi'; // English
-  bool _permissionDenied = false;
-  bool _autoMode = true;
+  bool _autoDetectMode = true; // Auto detect language when speaking
 
-  List<_Message> _messages = [
+  final List<_Message> _messages = [
     _Message(
       isUser: false,
       sourceText: 'Hello, how can I help you today?',
@@ -70,12 +69,35 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
   }
 
   Future<void> _initializeSpeech() async {
-    final status = await Permission.microphone.request();
-    if (status.isGranted) {
-      await _speech.initialize();
-      setState(() => _permissionDenied = false);
-    } else {
-      setState(() => _permissionDenied = true);
+    try {
+      // Request microphone permission
+      final status = await Permission.microphone.request();
+
+      if (!status.isGranted) {
+        _showErrorSnackBar('Cần quyền truy cập microphone để sử dụng');
+        return;
+      }
+
+      // Initialize speech recognition
+      final initialized = await _speech.initialize(
+        onError: (error) {
+          _showErrorSnackBar('Lỗi speech recognition: $error');
+        },
+        onStatus: (status) {
+          // Debug: In trạng thái
+          print('Speech status: $status');
+        },
+      );
+
+      if (initialized) {
+        setState(() {
+          _speechInitialized = true;
+        });
+      } else {
+        _showErrorSnackBar('Speech recognition không khả dụng trên thiết bị này');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Lỗi khởi tạo: ${e.toString()}');
     }
   }
 
@@ -132,8 +154,14 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
   }
 
   Future<void> _startListening() async {
-    if (!_speech.isAvailable) {
+    // Check if speech recognition is initialized and available
+    if (!_speechInitialized || !_speech.isAvailable) {
       _showErrorSnackBar('Speech recognition không khả dụng');
+      return;
+    }
+
+    // Check if already listening
+    if (_isListening) {
       return;
     }
 
@@ -144,15 +172,21 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
       });
     }
 
-    setState(() => _isListening = true);
+    try {
+      setState(() => _isListening = true);
 
-    await _speech.listen(
-      onResult: (result) {
-        if (result.finalResult && result.recognizedWords.isNotEmpty) {
-          _handleTranscription(result.recognizedWords);
-        }
-      },
-    );
+      await _speech.listen(
+        onResult: (result) {
+          if (result.finalResult && result.recognizedWords.isNotEmpty) {
+            _handleTranscription(result.recognizedWords);
+          }
+        },
+        localeId: _sourceLanguage, // Specify language for recognition
+      );
+    } catch (e) {
+      setState(() => _isListening = false);
+      _showErrorSnackBar('Lỗi bắt đầu ghi âm: ${e.toString()}');
+    }
   }
 
   Future<void> _stopListening() async {
@@ -161,6 +195,16 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
   }
 
   void _handleTranscription(String text) {
+    // Auto-detect language if enabled
+    if (_autoDetectMode) {
+      final detectedLang = _detectLanguage(text);
+      if (detectedLang != null && detectedLang != _sourceLanguage) {
+        setState(() {
+          _sourceLanguage = detectedLang;
+        });
+      }
+    }
+
     setState(() {
       _messages.add(
         _Message(
@@ -175,8 +219,6 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
   }
 
   Future<void> _translate(String sourceText) async {
-    setState(() => _isTranslating = true);
-
     try {
       final translation = await _translator.translate(
         sourceText,
@@ -190,12 +232,10 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
             translatedText: translation.text,
           );
         }
-        _isTranslating = false;
       });
 
       await _saveToHistory(sourceText, translation.text);
     } catch (e) {
-      setState(() => _isTranslating = false);
       _showErrorSnackBar('Lỗi dịch: ${e.toString()}');
     }
   }
@@ -245,6 +285,29 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
         },
       ),
     );
+  }
+
+  /// Detect language from text based on Vietnamese diacritics and English patterns
+  /// Returns 'vi' for Vietnamese, 'en' for English, or null if uncertain
+  String? _detectLanguage(String text) {
+    if (text.trim().isEmpty) return null;
+
+    // Vietnamese detection: check for Vietnamese diacritical marks
+    final vietnameseDiacritics = RegExp(r'[ăơưđàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵÀÁẢÃẠÈÉẺẼẸÌÍỈĨỊÒÓỎÕỌÙÚỦŨỤỲÝỶỸỴĂƠƯĐ]');
+    if (vietnameseDiacritics.hasMatch(text)) {
+      return 'vi';
+    }
+
+    // English detection: check for common English words
+    final lowerText = text.toLowerCase();
+    final commonEnglishWords = ['the', 'a', 'is', 'are', 'have', 'has', 'been', 'hello', 'hi', 'what', 'how', 'can', 'do', 'does', 'would', 'should', 'could', 'must', 'may', 'might', 'will', 'shall', 'want', 'need', 'like', 'love', 'help', 'please', 'thank', 'yes', 'no'];
+
+    if (commonEnglishWords.any((word) => lowerText.contains(word))) {
+      return 'en';
+    }
+
+    // Default: return null if can't confidently detect
+    return null;
   }
 
   @override
@@ -317,28 +380,8 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
               ),
             ),
 
-            // Settings Button
-            InkWell(
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Cài đặt chưa được triển khai')),
-                );
-              },
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.transparent,
-                ),
-                child: const Icon(
-                  Icons.settings,
-                  color: AppColors.textPrimary,
-                  size: 24,
-                ),
-              ),
-            ),
+            // Empty space for right alignment
+            const SizedBox(width: 40),
           ],
         ),
       ),
@@ -803,78 +846,6 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: Column(
             children: [
-              // Floating Utility Buttons
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Fullscreen Button
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF1F2933).withValues(alpha: 0.8), // surface-dark/80
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.1), // border-white/10
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.fullscreen,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-
-                    // History Button
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      height: 40,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        color: const Color(0xFF1F2933).withValues(alpha: 0.8), // surface-dark/80
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.1), // border-white/10
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(
-                            Icons.history,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'History',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
               // Microphone Controls
               Row(
@@ -886,7 +857,7 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                     isActive: _isListening && _sourceLanguage == 'vi',
                   ),
 
-                  // Auto Mode Toggle (Center)
+                  // Auto Detect Mode Toggle (Center)
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -895,10 +866,12 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                         height: 56,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.primary,
+                          color: _autoDetectMode ? AppColors.primary : const Color(0xFF334155),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.3),
+                              color: _autoDetectMode
+                                  ? AppColors.primary.withValues(alpha: 0.3)
+                                  : Colors.transparent,
                               blurRadius: 16,
                               spreadRadius: 0,
                             ),
@@ -906,10 +879,10 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                         ),
                         child: InkWell(
                           onTap: () {
-                            setState(() => _autoMode = !_autoMode);
+                            setState(() => _autoDetectMode = !_autoDetectMode);
                           },
                           child: Icon(
-                            _autoMode ? Icons.graphic_eq : Icons.mic,
+                            _autoDetectMode ? Icons.language : Icons.language_outlined,
                             color: Colors.white,
                             size: 28,
                           ),
@@ -917,12 +890,12 @@ class _VoiceTranslationPageState extends State<VoiceTranslationPage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'AUTO',
+                        _autoDetectMode ? 'AUTO' : 'MANUAL',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
-                          color: AppColors.primary,
+                          color: _autoDetectMode ? AppColors.primary : const Color(0xFF92ADC9),
                         ),
                       ),
                     ],

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import '../../../../core/services/premium_service.dart';
+import '../../../auth/domain/usecases/get_current_user.dart';
 import '../../domain/usecases/translate_text.dart';
 import 'translation_event.dart';
 import 'translation_state.dart';
@@ -9,10 +11,11 @@ import 'translation_state.dart';
 @injectable
 class TranslationBloc extends Bloc<TranslationEvent, TranslationState> {
   final TranslateText translateText;
+  final GetCurrentUser getCurrentUser;
   late final Connectivity _connectivity;
   late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
 
-  TranslationBloc(this.translateText)
+  TranslationBloc(this.translateText, this.getCurrentUser)
       : super(const TranslationInitial()) {
     _connectivity = Connectivity();
     _initializeConnectivityListener();
@@ -68,17 +71,44 @@ class TranslationBloc extends Bloc<TranslationEvent, TranslationState> {
     DownloadLanguageModelRequested event,
     Emitter<TranslationState> emit,
   ) async {
-    // TODO: Implement actual model download
-    // This should integrate with OfflineTranslationService
-    // Example steps:
-    // 1. Check connectivity
-    // 2. Show download progress
-    // 3. Download model from remote source
-    // 4. Save to device storage
-    // 5. Emit success state with hasOfflineModel = true
+    // Check premium status - offline models require premium
+    final userResult = await getCurrentUser.call(NoParams());
+    userResult.fold(
+      (failure) {
+        emit(TranslationError(
+          message: 'โปรดเข้าสู่ระบบเพื่อดาวน์โหลดโมเดล',
+          sourceLanguage: state.sourceLanguage ?? 'vi',
+          targetLanguage: state.targetLanguage ?? 'en',
+          connectivity: state.connectivity,
+          hasOfflineModel: state.hasOfflineModel,
+        ));
+      },
+      (user) {
+        if (!PremiumService.canUseOfflineTranslation(user)) {
+          emit(TranslationError(
+            message: 'Offline Translation เป็นฟีเจอร์ Premium\n'
+                'โปรดอัพเกรดเพื่อดาวน์โหลดโมเดลแบบออฟไลน์',
+            sourceLanguage: state.sourceLanguage ?? 'vi',
+            targetLanguage: state.targetLanguage ?? 'en',
+            connectivity: state.connectivity,
+            hasOfflineModel: state.hasOfflineModel,
+          ));
+          return;
+        }
 
-    // For now, just emit the model status change
-    emit(_updateStateWithOfflineModel(state, true));
+        // TODO: Implement actual model download
+        // This should integrate with OfflineTranslationService
+        // Example steps:
+        // 1. Check connectivity
+        // 2. Show download progress
+        // 3. Download model from remote source
+        // 4. Save to device storage
+        // 5. Emit success state with hasOfflineModel = true
+
+        // For now, just emit the model status change
+        emit(_updateStateWithOfflineModel(state, true));
+      },
+    );
   }
 
   /// Handle offline model availability change
@@ -100,6 +130,30 @@ class TranslationBloc extends Bloc<TranslationEvent, TranslationState> {
       connectivity: state.connectivity,
       hasOfflineModel: state.hasOfflineModel,
     ));
+
+    // Check premium status
+    final userResult = await getCurrentUser.call(NoParams());
+    userResult.fold(
+      (failure) {
+        // User not logged in - proceed with free tier
+      },
+      (user) {
+        // Check if user can perform translation
+        if (!PremiumService.canUseAdvancedAI(user) &&
+            event.text.length > 1000) {
+          emit(TranslationError(
+            message: 'ข้อความยาวเกิน 1000 ตัวอักษร\n'
+                'นี่เป็นฟีเจอร์ Premium\n'
+                'โปรดอัพเกรดเพื่อใช้งาน',
+            sourceLanguage: event.sourceLanguage,
+            targetLanguage: event.targetLanguage,
+            connectivity: state.connectivity,
+            hasOfflineModel: state.hasOfflineModel,
+          ));
+          return;
+        }
+      },
+    );
 
     // Check current connectivity
     final results = await _connectivity.checkConnectivity();

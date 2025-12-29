@@ -54,13 +54,9 @@ dependencies:
   pretty_dio_logger: ^1.4.0
   http: ^1.2.2
 
-  # Authentication
-  firebase_core: ^4.3.0
-  firebase_auth: ^6.1.3
-  google_sign_in: ^7.2.0
-  flutter_facebook_auth: ^7.1.1
-  sign_in_with_apple: ^6.1.3
-  device_info_plus: ^11.2.0
+  # Backend & Authentication
+  appwrite: ^14.0.0
+  device_info_plus: ^10.1.2
 
   # In-App Purchase
   in_app_purchase: ^3.2.0

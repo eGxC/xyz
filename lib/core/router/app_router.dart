@@ -9,7 +9,6 @@ import '../../features/forgot_password/presentation/pages/forgot_password_page.d
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/text_translation/presentation/pages/text_translation_page.dart';
 import '../../features/voice_translation/presentation/pages/voice_translation_page.dart';
-import '../../features/camera_translation/presentation/pages/camera_translation_page.dart';
 import '../../features/ar_subtitle/presentation/pages/ar_subtitle_page.dart';
 import '../../features/history/presentation/pages/history_page.dart';
 import '../../features/phrasebook/presentation/pages/phrasebook_page.dart';
@@ -64,12 +63,16 @@ class AppRouter {
       GoRoute(
         path: AppConstants.routeCameraTranslation,
         name: 'camera-translation',
-        builder: (context, state) => const CameraTranslationPage(),
+        builder: (context, state) => ARSubtitlePage(
+          initialTab: state.extra as String? ?? 'Text',
+        ),
       ),
       GoRoute(
         path: AppConstants.routeARSubtitle,
         name: 'ar-subtitle',
-        builder: (context, state) => const ARSubtitlePage(),
+        builder: (context, state) => ARSubtitlePage(
+          initialTab: state.extra as String? ?? 'Live Subtitle',
+        ),
       ),
       GoRoute(
         path: AppConstants.routeHistory,

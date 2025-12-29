@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Permissions for Voice Translation Feature -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:label="easy_translate"
         android:name="${applicationName}"

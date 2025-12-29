@@ -66,6 +66,14 @@ class _TextTranslationPageState extends State<TextTranslationPage> {
       if (navigationData.targetLanguage != null) {
         _bloc.add(TargetLanguageChanged(navigationData.targetLanguage!));
       }
+
+      // Auto-translate when coming from HomePage with text
+      // Use addPostFrameCallback to ensure build is complete and mounted check is safe
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _inputController.text.trim().isNotEmpty) {
+          _translate();
+        }
+      });
     } else {
       // Set demo text if no valid navigation data
       _inputController.text = 'Xin chào, hôm nay bạn thế nào?';

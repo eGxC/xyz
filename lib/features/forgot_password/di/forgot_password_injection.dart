@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import '../data/datasources/forgot_password_remote_datasource.dart';
@@ -14,10 +13,8 @@ final getIt = GetIt.instance;
 @module
 abstract class ForgotPasswordModule {
   @lazySingleton
-  ForgotPasswordRemoteDataSource forgotPasswordRemoteDataSource(
-    FirebaseAuth firebaseAuth,
-  ) {
-    return ForgotPasswordRemoteDataSourceImpl(firebaseAuth: firebaseAuth);
+  ForgotPasswordRemoteDataSource get forgotPasswordRemoteDataSource {
+    return ForgotPasswordRemoteDataSourceImpl();
   }
 
   @lazySingleton

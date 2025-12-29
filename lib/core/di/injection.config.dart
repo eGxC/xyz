@@ -9,10 +9,7 @@
 // coverage:ignore-file
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'package:firebase_auth/firebase_auth.dart' as _i59;
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart' as _i806;
 import 'package:get_it/get_it.dart' as _i174;
-import 'package:google_sign_in/google_sign_in.dart' as _i116;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 import 'package:translator/translator.dart' as _i164;
@@ -81,8 +78,8 @@ extension GetItInjectableX on _i174.GetIt {
     final sharedPreferencesModule = _$SharedPreferencesModule();
     final translationModule = _$TranslationModule();
     final authModule = _$AuthModule();
-    final phrasebookModule = _$PhrasebookModule();
     final forgotPasswordModule = _$ForgotPasswordModule();
+    final phrasebookModule = _$PhrasebookModule();
     await gh.singletonAsync<_i460.SharedPreferences>(
       () => sharedPreferencesModule.prefs,
       preResolve: true,
@@ -90,19 +87,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i164.GoogleTranslator>(() => translationModule.translator);
     gh.singleton<_i706.Uuid>(() => translationModule.uuid);
     gh.lazySingleton<_i27.TtsService>(() => _i27.TtsService());
-    gh.lazySingleton<_i59.FirebaseAuth>(() => authModule.firebaseAuth);
-    gh.lazySingleton<_i116.GoogleSignIn>(() => authModule.googleSignIn);
-    gh.lazySingleton<_i806.FacebookAuth>(() => authModule.facebookAuth);
+    gh.lazySingleton<_i161.AuthRemoteDataSource>(
+      () => authModule.authRemoteDataSource,
+    );
+    gh.lazySingleton<_i732.ForgotPasswordRemoteDataSource>(
+      () => forgotPasswordModule.forgotPasswordRemoteDataSource,
+    );
     gh.lazySingleton<_i640.PhrasebookLocalDataSource>(
       () => phrasebookModule.phrasebookLocalDataSource(
         gh<_i460.SharedPreferences>(),
-      ),
-    );
-    gh.lazySingleton<_i161.AuthRemoteDataSource>(
-      () => authModule.authRemoteDataSource(
-        gh<_i59.FirebaseAuth>(),
-        gh<_i116.GoogleSignIn>(),
-        gh<_i806.FacebookAuth>(),
       ),
     );
     gh.factory<_i576.TranslationLocalDataSource>(
@@ -121,11 +114,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => authModule.authRepository(
         gh<_i161.AuthRemoteDataSource>(),
         gh<_i148.DeviceIdService>(),
-      ),
-    );
-    gh.lazySingleton<_i732.ForgotPasswordRemoteDataSource>(
-      () => forgotPasswordModule.forgotPasswordRemoteDataSource(
-        gh<_i59.FirebaseAuth>(),
       ),
     );
     gh.lazySingleton<_i111.GetCurrentUser>(
@@ -233,6 +221,6 @@ class _$TranslationModule extends _i3.TranslationModule {}
 
 class _$AuthModule extends _i736.AuthModule {}
 
-class _$PhrasebookModule extends _i687.PhrasebookModule {}
-
 class _$ForgotPasswordModule extends _i551.ForgotPasswordModule {}
+
+class _$PhrasebookModule extends _i687.PhrasebookModule {}

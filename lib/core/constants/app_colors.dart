@@ -106,6 +106,12 @@ class AppColors {
     colors: [Color(0xFFF97316), Color(0xFFDC2626)],
   );
 
+  // AR Subtitle & Camera Page Colors
+  static const Color arInputBackground = Color(0xFF233648); // bg-[#233648]
+  static const Color arLanguageText = Color(0xFF93BBDB); // blue-200
+  static const Color arControlBackground = Color(0xFF404854); // grey-800 variant
+  static const Color arBorderLight = Color(0xFF101922); // background-dark for borders
+
   // Legacy gradients (deprecated - use voiceModeGradient, etc. instead)
   @Deprecated('Use voiceModeGradient instead')
   static const LinearGradient voiceGradient = LinearGradient(

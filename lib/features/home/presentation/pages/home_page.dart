@@ -291,14 +291,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Text Input Area
-  /// HTML: textarea with min-h-[160px] and quick actions
+  /// HTML: textarea with min-h-[50px] and quick actions
   Widget _buildTextInput() {
     return Column(
       children: [
         // Textarea
         TextField(
           controller: _textController,
-          maxLines: 6,
+          maxLines: 2,
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18, // text-lg
@@ -431,7 +431,10 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.photo_camera,
               backgroundImage: 'assets/images/modes/camera_bg.jpg',
               gradient: AppColors.cameraModeGradient,
-              onTap: () => context.push(AppConstants.routeCameraTranslation),
+              onTap: () => context.push(
+                AppConstants.routeCameraTranslation,
+                extra: 'Text',
+              ),
             ),
             _TranslationModeCard(
               title: 'Conversation',
@@ -445,7 +448,10 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.subtitles,
               backgroundImage: 'assets/images/modes/subtitle_bg.jpg',
               gradient: AppColors.subtitleModeGradient,
-              onTap: () => context.push(AppConstants.routeARSubtitle),
+              onTap: () => context.push(
+                AppConstants.routeARSubtitle,
+                extra: 'Live Subtitle',
+              ),
             ),
           ],
         ),

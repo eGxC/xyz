@@ -1,8 +1,7 @@
 import 'package:injectable/injectable.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import '../data/datasources/auth_remote_datasource.dart';
+import '../data/datasources/user_profile_datasource.dart';
+import '../data/datasources/user_preferences_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/usecases/get_current_user.dart';
@@ -17,25 +16,16 @@ import '../../../core/services/device_id_service.dart';
 @module
 abstract class AuthModule {
   @lazySingleton
-  FirebaseAuth get firebaseAuth => FirebaseAuth.instance;
+  AuthRemoteDataSource get authRemoteDataSource =>
+      AuthRemoteDataSourceImpl();
 
   @lazySingleton
-  GoogleSignIn get googleSignIn => GoogleSignIn.instance;
+  UserProfileDataSource get userProfileDataSource =>
+      UserProfileDataSourceImpl();
 
   @lazySingleton
-  FacebookAuth get facebookAuth => FacebookAuth.instance;
-
-  @lazySingleton
-  AuthRemoteDataSource authRemoteDataSource(
-    FirebaseAuth firebaseAuth,
-    GoogleSignIn googleSignIn,
-    FacebookAuth facebookAuth,
-  ) =>
-      AuthRemoteDataSourceImpl(
-        firebaseAuth: firebaseAuth,
-        googleSignIn: googleSignIn,
-        facebookAuth: facebookAuth,
-      );
+  UserPreferencesDataSource get userPreferencesDataSource =>
+      UserPreferencesDataSourceImpl();
 
   @lazySingleton
   AuthRepository authRepository(

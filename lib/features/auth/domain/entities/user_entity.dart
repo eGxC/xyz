@@ -18,6 +18,12 @@ class UserEntity extends Equatable {
   final DateTime? premiumExpiryDate;
   final String? deviceId;
 
+  // NEW FIELDS for extended user profile
+  final String? bio;
+  final String? avatarUrl;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
   const UserEntity({
     required this.id,
     this.email,
@@ -27,6 +33,10 @@ class UserEntity extends Equatable {
     this.isPremium = false,
     this.premiumExpiryDate,
     this.deviceId,
+    this.bio,
+    this.avatarUrl,
+    this.createdAt,
+    this.updatedAt,
   });
 
   bool get isAnonymous => provider == AuthProvider.anonymous;
@@ -46,6 +56,10 @@ class UserEntity extends Equatable {
     bool? isPremium,
     DateTime? premiumExpiryDate,
     String? deviceId,
+    String? bio,
+    String? avatarUrl,
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return UserEntity(
       id: id ?? this.id,
@@ -56,6 +70,10 @@ class UserEntity extends Equatable {
       isPremium: isPremium ?? this.isPremium,
       premiumExpiryDate: premiumExpiryDate ?? this.premiumExpiryDate,
       deviceId: deviceId ?? this.deviceId,
+      bio: bio ?? this.bio,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -69,5 +87,9 @@ class UserEntity extends Equatable {
         isPremium,
         premiumExpiryDate,
         deviceId,
+        bio,
+        avatarUrl,
+        createdAt,
+        updatedAt,
       ];
 }
