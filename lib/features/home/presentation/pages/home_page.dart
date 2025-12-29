@@ -303,14 +303,17 @@ class _HomePageState extends State<HomePage> {
             fontSize: 18, // text-lg
             height: 1.6, // leading-relaxed
           ),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Enter text to translate...',
-            hintStyle: TextStyle(
+            hintStyle: const TextStyle(
               color: Color(0xFF64748B), // placeholder:text-slate-500
               fontSize: 18,
             ),
-            border: InputBorder.none,
-            contentPadding: EdgeInsets.all(20), // p-5
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: true,
+            fillColor: Colors.transparent,
+            contentPadding: const EdgeInsets.all(20), // p-5
           ),
         ),
 

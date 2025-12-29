@@ -641,7 +641,6 @@ Dịch bởi EasyTranslate AI''';
                 fontSize: 22,
                 color: AppColors.textHint, // dark:placeholder:text-gray-600
               ),
-              border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               filled: true,
