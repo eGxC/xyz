@@ -890,21 +890,23 @@ Dịch bởi EasyTranslate AI''';
             ),
           ),
 
-          // TODO: Add pronunciation support
-          // Translation entity supports optional pronunciation field
-          // Requires additional API integration (e.g., Google Cloud Text-to-Speech Phonetics)
-          // if (state.translation.pronunciation != null)
-          //   Padding(
-          //     padding: const EdgeInsets.only(top: 8),
-          //     child: Text(
-          //       state.translation.pronunciation!,
-          //       style: const TextStyle(
-          //         fontSize: 14,
-          //         fontFamily: 'monospace',
-          //         color: AppColors.textHint,
-          //       ),
-          //     ),
-          //   ),
+          // Pronunciation guide (IPA)
+          // HTML: text-sm font-mono text-gray-400 dark:text-gray-500 mt-2
+          if (state.translation.pronunciation != null &&
+              state.translation.pronunciation!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8), // mt-2
+              child: Text(
+                state.translation.pronunciation!,
+                style: const TextStyle(
+                  fontSize: 14, // text-sm
+                  fontFamily: 'monospace', // font-mono
+                  color: Color(0xFF9CA3AF), // text-gray-400 dark:text-gray-500
+                  height: 1.5,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
 
           const SizedBox(height: 24), // mt-6
 
